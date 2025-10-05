@@ -1,0 +1,2420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BeyondSight - NASA Solar System Explorer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+        }
+        
+        #language-selector {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 2001;
+            background: rgba(5, 10, 48, 0.8);
+            padding: 10px 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(76, 201, 240, 0.5);
+        }
+        
+        #language-selector select {
+            background: transparent;
+            color: white;
+            border: 1px solid rgba(76, 201, 240, 0.5);
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        #language-selector select option {
+            background: rgba(5, 10, 48, 0.9);
+            color: white;
+        }
+        
+        .rtl {
+            direction: rtl;
+            text-align: right;
+        }
+        
+        .rtl .logo h1, .rtl .explorer-logo h1 {
+            background: linear-gradient(to left, #4cc9f0, #f72585);
+        }
+        
+        .rtl .feature {
+            text-align: right;
+        }
+        
+        .rtl #closeInfo {
+            right: auto;
+            left: 15px;
+        }
+        
+        .rtl .planet-label {
+            left: auto;
+            right: 50%;
+            transform: translateX(50%);
+        }
+        
+        /* Welcome Screen */
+        #welcome-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #000428, #004e92);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            transition: opacity 1.5s ease;
+        }
+        
+        .welcome-content {
+            text-align: center;
+            max-width: 800px;
+            padding: 40px;
+            background: rgba(5, 10, 48, 0.7);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(76, 201, 240, 0.5);
+            box-shadow: 0 0 50px rgba(76, 201, 240, 0.3);
+        }
+        
+        .logo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+        
+        .logo i {
+            font-size: 5rem;
+            color: #4cc9f0;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(76, 201, 240, 0.8);
+        }
+        
+        .logo h1 {
+            font-size: 4rem;
+            background: linear-gradient(to right, #4cc9f0, #f72585);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 15px rgba(76, 201, 240, 0.5);
+            margin-bottom: 10px;
+        }
+        
+        .tagline {
+            font-size: 1.5rem;
+            color: #fff;
+            margin-bottom: 30px;
+            font-weight: 300;
+        }
+        
+        .description {
+            font-size: 1.2rem;
+            line-height: 1.6;
+            margin-bottom: 40px;
+            color: #e0e0e0;
+        }
+        
+        .features {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+        
+        .feature {
+            flex: 1;
+            min-width: 200px;
+            margin: 10px;
+            padding: 20px;
+            background: rgba(76, 201, 240, 0.2);
+            border-radius: 10px;
+            border: 1px solid rgba(76, 201, 240, 0.5);
+        }
+        
+        .feature i {
+            font-size: 2rem;
+            color: #4cc9f0;
+            margin-bottom: 10px;
+        }
+        
+        .feature h3 {
+            color: #4cc9f0;
+            margin-bottom: 10px;
+        }
+        
+        #start-btn {
+            background: linear-gradient(to right, #4cc9f0, #f72585);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(76, 201, 240, 0.5);
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        
+        #start-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(76, 201, 240, 0.8);
+        }
+        
+        .stars {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            animation: twinkle 5s infinite;
+        }
+        
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 1; }
+        }
+        
+        /* Solar System Explorer Styles */
+        #container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            display: none;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px;
+            z-index: 100;
+            pointer-events: none;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .explorer-logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .explorer-logo i {
+            font-size: 2.5rem;
+            color: #4cc9f0;
+        }
+        
+        .explorer-logo h1 {
+            font-size: 2rem;
+            background: linear-gradient(to right, #4cc9f0, #f72585);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 10px rgba(76, 201, 240, 0.5);
+        }
+        
+        .instructions {
+            background: rgba(5, 10, 48, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 300px;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(76, 201, 240, 0.3);
+        }
+        
+        .instructions h3 {
+            color: #4cc9f0;
+            margin-bottom: 10px;
+        }
+        
+        .instructions p {
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        
+        #planetInfo {
+            position: fixed;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            width: 90%;
+            max-width: 800px;
+            max-height: 50vh;
+            overflow-y: auto;
+            background: rgba(5, 10, 48, 0.98);
+            border-radius: 15px 15px 0 0;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(76, 201, 240, 0.5);
+            border-bottom: none;
+            opacity: 0;
+            transition: all 0.5s ease;
+            pointer-events: none;
+            font-size: 0.95rem;
+            line-height: 1.7;
+            z-index: 101;
+        }
+        
+        #planetInfo.active {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        #planetInfo h2 {
+            color: #ff7e30;
+            font-size: 2rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 2px solid #ff7e30;
+            padding-bottom: 10px;
+        }
+        
+        #planetInfo p {
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+        
+        .planet-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .stat {
+            background: rgba(76, 201, 240, 0.3);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            border: 1px solid rgba(76, 201, 240, 0.5);
+        }
+        
+        .fun-fact {
+            background: rgba(247, 37, 133, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 5px solid #f72585;
+            font-weight: 500;
+        }
+        
+        .scientific-details {
+            margin-top: 20px;
+            background: rgba(76, 201, 240, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 5px solid #4cc9f0;
+            font-weight: 500;
+        }
+        
+        #closeInfo {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 1.2rem;
+            cursor: pointer;
+            pointer-events: all;
+        }
+
+        #planetSelector {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: row;
+            gap: 15px;
+            flex-wrap: wrap;
+            max-width: 90%;
+            justify-content: center;
+            background: rgba(5, 10, 48, 0.8);
+            padding: 15px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(76, 201, 240, 0.3);
+            z-index: 100;
+        }
+        
+        .planet-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+            pointer-events: all;
+        }
+        
+        .planet-btn:hover {
+            transform: scale(1.15);
+            border-color: #4cc9f0;
+            box-shadow: 0 0 20px rgba(76, 201, 240, 0.8);
+        }
+        
+        .planet-label {
+            position: absolute;
+            left: 50%;
+            bottom: -50px;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 8px 15px;
+            border-radius: 10px;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            font-weight: bold;
+            font-size: 1rem;
+            border: 2px solid #4cc9f0;
+            box-shadow: 0 0 15px rgba(76, 201, 240, 0.6);
+            z-index: 1000;
+        }
+        
+        .planet-btn:hover .planet-label {
+            opacity: 1;
+        }
+        
+        #loading {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 1s ease;
+        }
+        
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(76, 201, 240, 0.3);
+            border-radius: 50%;
+            border-top-color: #4cc9f0;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        #zoomIndicator {
+            position: absolute;
+            bottom: 200px;
+            right: 20px;
+            background: rgba(5, 10, 48, 0.7);
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(76, 201, 240, 0.3);
+        }
+        
+        .texture-status {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            z-index: 1001;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 200px;
+            left: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+        
+        .control-btn {
+            background: rgba(5, 10, 48, 0.7);
+            color: white;
+            border: 1px solid rgba(76, 201, 240, 0.5);
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            pointer-events: all;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+        
+        .control-btn:hover {
+            background: rgba(76, 201, 240, 0.3);
+            transform: scale(1.05);
+        }
+        
+        /* Index Z Inspection Panel */
+        #inspectionPanel {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            width: 300px;
+            background: rgba(5, 10, 48, 0.9);
+            border-radius: 10px;
+            padding: 15px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(76, 201, 240, 0.5);
+            z-index: 102;
+            display: none;
+            pointer-events: all;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        #inspectionPanel.active {
+            display: block;
+        }
+        
+        #inspectionPanel h3 {
+            color: #4cc9f0;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid rgba(76, 201, 240, 0.5);
+            padding-bottom: 10px;
+        }
+        
+        .inspection-item {
+            margin-bottom: 10px;
+            padding: 8px;
+            background: rgba(76, 201, 240, 0.1);
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .inspection-label {
+            font-weight: bold;
+            color: #4cc9f0;
+        }
+        
+        .inspection-value {
+            color: #fff;
+            word-break: break-all;
+        }
+        
+        #closeInspection {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .welcome-content {
+                padding: 20px;
+                margin: 20px;
+            }
+            
+            .logo h1 {
+                font-size: 2.5rem;
+            }
+            
+            .tagline {
+                font-size: 1.2rem;
+            }
+            
+            .description {
+                font-size: 1rem;
+            }
+            
+            .features {
+                flex-direction: column;
+            }
+            
+            #language-selector {
+                top: 10px;
+                right: 10px;
+                padding: 8px 12px;
+            }
+            
+            #planetSelector {
+                gap: 10px;
+                padding: 10px;
+            }
+            
+            .planet-btn {
+                width: 50px;
+                height: 50px;
+            }
+            
+            .planet-label {
+                font-size: 0.8rem;
+                bottom: -45px;
+                padding: 6px 12px;
+            }
+            
+            #planetInfo {
+                width: 95%;
+                padding: 20px;
+            }
+            
+            .planet-stats {
+                grid-template-columns: 1fr;
+            }
+            
+            #inspectionPanel {
+                width: 90%;
+                left: 5%;
+                top: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Language Selector -->
+    <div id="language-selector">
+        <select id="language-select">
+            <option value="en">English</option>
+            <option value="ar">العربية</option>
+            <option value="de">Deutsch</option>
+            <option value="fr">Français</option>
+        </select>
+    </div>
+    
+    <!-- Welcome Screen -->
+    <div id="welcome-screen">
+        <div class="stars" id="stars"></div>
+        <div class="welcome-content">
+            <div class="logo">
+                <i class="fas fa-rocket"></i>
+                <h1 data-translate="app_title">BeyondSight</h1>
+                <p class="tagline" data-translate="app_tagline">Explore the Wonders of Our Solar System</p>
+            </div>
+            
+            <p class="description" data-translate="app_description">
+                BeyondSight is an educational 3D visualization of our solar system, developed with scientific accuracy. 
+                Explore planets, moons, and celestial bodies with detailed information from NASA and other space agencies. 
+                Perfect for students, educators, and space enthusiasts of all ages.
+            </p>
+            
+            <div class="features">
+                <div class="feature">
+                    <i class="fas fa-globe-americas"></i>
+                    <h3 data-translate="feature1_title">3D Exploration</h3>
+                    <p data-translate="feature1_desc">Navigate through our solar system in immersive 3D</p>
+                </div>
+                <div class="feature">
+                    <i class="fas fa-info-circle"></i>
+                    <h3 data-translate="feature2_title">Scientific Data</h3>
+                    <p data-translate="feature2_desc">Accurate information from NASA and space research</p>
+                </div>
+                <div class="feature">
+                    <i class="fas fa-graduation-cap"></i>
+                    <h3 data-translate="feature3_title">Educational</h3>
+                    <p data-translate="feature3_desc">Learn about planets, moons, and space phenomena</p>
+                </div>
+            </div>
+            
+            <button id="start-btn" data-translate="start_button">Start Exploration</button>
+        </div>
+    </div>
+    
+    <!-- Solar System Explorer -->
+    <div id="loading">
+        <div class="spinner"></div>
+        <p data-translate="loading_text">Loading NASA Solar System Data...</p>
+        <div class="texture-status" id="textureStatus" data-translate="loading_textures">Loading high-resolution textures...</div>
+    </div>
+    
+    <div id="container"></div>
+    
+    <div id="ui">
+        <header>
+            <div class="explorer-logo">
+                <i class="fas fa-rocket"></i>
+                <h1 data-translate="explorer_title">NASA Solar System 3D Map</h1>
+            </div>
+            <div class="instructions">
+                <h3 data-translate="instructions_title">How to Explore</h3>
+                <p><i class="fas fa-mouse"></i> <span data-translate="instruction1">Click & Drag to rotate view</span></p>
+                <p><i class="fas fa-mouse-pointer"></i> <span data-translate="instruction2">Click on planets for info</span></p>
+                <p><i class="fas fa-arrows-alt-v"></i> <span data-translate="instruction3">Scroll to zoom in/out</span></p>
+                <p><i class="fas fa-search"></i> <span data-translate="instruction4">Right-click objects to inspect</span></p>
+            </div>
+        </header>
+        
+        <div id="planetInfo">
+            <button id="closeInfo"><i class="fas fa-times"></i></button>
+            <h2><i class="fas fa-globe-americas"></i> <span id="planetName">Earth</span></h2>
+            <p id="planetDescription">Our home planet and the only place we know of so far that's inhabited by living things.</p>
+            <div class="planet-stats">
+                <div class="stat"><strong data-translate="diameter">Diameter:</strong> <span id="planetDiameter">12,742 km</span></div>
+                <div class="stat"><strong data-translate="distance">Distance from Sun:</strong> <span id="planetDistance">149.6M km</span></div>
+                <div class="stat"><strong data-translate="moons">Moons:</strong> <span id="planetMoons">1</span></div>
+                <div class="stat"><strong data-translate="day_length">Day Length:</strong> <span id="planetDay">24 hours</span></div>
+                <div class="stat"><strong data-translate="orbital_period">Orbital Period:</strong> <span id="planetOrbit">365.25 days</span></div>
+                <div class="stat"><strong data-translate="surface_temp">Surface Temp:</strong> <span id="planetTemp">15°C</span></div>
+            </div>
+            <div class="scientific-details">
+                <p><strong data-translate="scientific_details">Scientific Details:</strong> <span id="planetScience">Third planet from the Sun with a nitrogen-oxygen atmosphere and liquid water surface.</span></p>
+            </div>
+            <div class="fun-fact">
+                <p><i class="fas fa-lightbulb"></i> <strong data-translate="did_you_know">Did You Know?</strong> <span id="planetFact">Earth is the only planet not named after a god.</span></p>
+            </div>
+        </div>
+        
+        <!-- Index Z Inspection Panel -->
+        <div id="inspectionPanel">
+            <button id="closeInspection"><i class="fas fa-times"></i></button>
+            <h3><i class="fas fa-search"></i> <span data-translate="inspection_title">Object Inspection</span></h3>
+            <div id="inspectionContent">
+                <div class="inspection-item">
+                    <span class="inspection-label" data-translate="object_type">Object Type:</span>
+                    <span class="inspection-value" id="inspectedType">-</span>
+                </div>
+                <div class="inspection-item">
+                    <span class="inspection-label" data-translate="object_name">Object Name:</span>
+                    <span class="inspection-value" id="inspectedName">-</span>
+                </div>
+                <div class="inspection-item">
+                    <span class="inspection-label" data-translate="position">Position:</span>
+                    <span class="inspection-value" id="inspectedPosition">-</span>
+                </div>
+                <div class="inspection-item">
+                    <span class="inspection-label" data-translate="rotation">Rotation:</span>
+                    <span class="inspection-value" id="inspectedRotation">-</span>
+                </div>
+                <div class="inspection-item">
+                    <span class="inspection-label" data-translate="scale">Scale:</span>
+                    <span class="inspection-value" id="inspectedScale">-</span>
+                </div>
+                <div class="inspection-item">
+                    <span class="inspection-label" data-translate="distance_from_camera">Distance from Camera:</span>
+                    <span class="inspection-value" id="inspectedDistance">-</span>
+                </div>
+                <div class="inspection-item">
+                    <span class="inspection-label" data-translate="material_info">Material Info:</span>
+                    <span class="inspection-value" id="inspectedMaterial">-</span>
+                </div>
+                <div class="inspection-item">
+                    <span class="inspection-label" data-translate="user_data">User Data:</span>
+                    <span class="inspection-value" id="inspectedUserData">-</span>
+                </div>
+            </div>
+        </div>
+        
+        <div id="controls">
+            <button class="control-btn" id="toggleRotation" data-translate="pause_rotation">Pause Rotation</button>
+            <button class="control-btn" id="speedUp" data-translate="speed_up">Speed Up</button>
+            <button class="control-btn" id="toggleInspection" data-translate="toggle_inspection">Enable Inspection</button>
+        </div>
+        
+        <div id="planetSelector">
+            <!-- Planet buttons will be added by JavaScript -->
+        </div>
+        
+        <div id="zoomIndicator">
+            <i class="fas fa-search"></i> <span data-translate="zoom_instruction">Use scroll to zoom</span>
+        </div>
+    </div>
+
+    <script>
+        // Language translations
+        const translations = {
+            en: {
+                // Welcome screen
+                app_title: "BeyondSight",
+                app_tagline: "Explore the Wonders of Our Solar System",
+                app_description: "BeyondSight is an educational 3D visualization of our solar system, developed with scientific accuracy. Explore planets, moons, and celestial bodies with detailed information from NASA and other space agencies. Perfect for students, educators, and space enthusiasts of all ages.",
+                feature1_title: "3D Exploration",
+                feature1_desc: "Navigate through our solar system in immersive 3D",
+                feature2_title: "Scientific Data",
+                feature2_desc: "Accurate information from NASA and space research",
+                feature3_title: "Educational",
+                feature3_desc: "Learn about planets, moons, and space phenomena",
+                start_button: "Start Exploration",
+                
+                // Loading screen
+                loading_text: "Loading NASA Solar System Data...",
+                loading_textures: "Loading high-resolution textures...",
+                
+                // Explorer UI
+                explorer_title: "NASA Solar System 3D Map",
+                instructions_title: "How to Explore",
+                instruction1: "Click & Drag to rotate view",
+                instruction2: "Click on planets for info",
+                instruction3: "Scroll to zoom in/out",
+                instruction4: "Right-click objects to inspect",
+                pause_rotation: "Pause Rotation",
+                resume_rotation: "Resume Rotation",
+                speed_up: "Speed Up",
+                normal_speed: "Normal Speed",
+                zoom_instruction: "Use scroll to zoom",
+                toggle_inspection: "Enable Inspection",
+                disable_inspection: "Disable Inspection",
+                
+                // Planet info
+                diameter: "Diameter:",
+                distance: "Distance from Sun:",
+                moons: "Moons:",
+                day_length: "Day Length:",
+                orbital_period: "Orbital Period:",
+                surface_temp: "Surface Temp:",
+                scientific_details: "Scientific Details:",
+                did_you_know: "Did You Know?",
+                
+                // Inspection panel
+                inspection_title: "Object Inspection",
+                object_type: "Object Type:",
+                object_name: "Object Name:",
+                position: "Position:",
+                rotation: "Rotation:",
+                scale: "Scale:",
+                distance_from_camera: "Distance from Camera:",
+                material_info: "Material Info:",
+                user_data: "User Data:"
+            },
+            ar: {
+                // Welcome screen
+                app_title: "بعد البصر",
+                app_tagline: "استكشف عجائب نظامنا الشمسي",
+                app_description: "بعد البصر هو تصور تعليمي ثلاثي الأبعاد لنظامنا الشمسي، تم تطويره بدقة علمية. استكشف الكواكب والأقمار والأجرام السماوية بمعلومات مفصلة من ناسا ووكالات الفضاء الأخرى. مثالي للطلاب والمعلمين وعشاق الفضاء من جميع الأعمار.",
+                feature1_title: "استكشاف ثلاثي الأبعاد",
+                feature1_desc: "انتقل عبر نظامنا الشمسي في تجربة غامرة ثلاثية الأبعاد",
+                feature2_title: "بيانات علمية",
+                feature2_desc: "معلومات دقيقة من ناسا وأبحاث الفضاء",
+                feature3_title: "تعليمي",
+                feature3_desc: "تعرف على الكواكب والأقمار وظواهر الفضاء",
+                start_button: "بدء الاستكشاف",
+                
+                // Loading screen
+                loading_text: "جارٍ تحميل بيانات نظام ناسا الشمسي...",
+                loading_textures: "جارٍ تحميل القوام عالية الدقة...",
+                
+                // Explorer UI
+                explorer_title: "خريطة ناسا ثلاثية الأبعاد للنظام الشمسي",
+                instructions_title: "كيفية الاستكشاف",
+                instruction1: "انقر واسحب لتدوير العرض",
+                instruction2: "انقر على الكواكب للحصول على المعلومات",
+                instruction3: "قم بالتمرير للتكبير/التصغير",
+                instruction4: "انقر بزر الماوس الأيمن على الكائنات للتفتيش",
+                pause_rotation: "إيقاف الدوران",
+                resume_rotation: "استئناف الدوران",
+                speed_up: "تسريع",
+                normal_speed: "السرعة العادية",
+                zoom_instruction: "استخدم التمرير للتكبير",
+                toggle_inspection: "تمكين التفتيش",
+                disable_inspection: "تعطيل التفتيش",
+                
+                // Planet info
+                diameter: "القطر:",
+                distance: "المسافة من الشمس:",
+                moons: "الأقمار:",
+                day_length: "طول اليوم:",
+                orbital_period: "الفترة المدارية:",
+                surface_temp: "درجة حرارة السطح:",
+                scientific_details: "التفاصيل العلمية:",
+                did_you_know: "هل تعلم؟",
+                
+                // Inspection panel
+                inspection_title: "تفتيش الكائن",
+                object_type: "نوع الكائن:",
+                object_name: "اسم الكائن:",
+                position: "الموضع:",
+                rotation: "الدوران:",
+                scale: "المقياس:",
+                distance_from_camera: "المسافة من الكاميرا:",
+                material_info: "معلومات المادة:",
+                user_data: "بيانات المستخدم:"
+            },
+            de: {
+                // Welcome screen
+                app_title: "BeyondSight",
+                app_tagline: "Erkunden Sie die Wunder unseres Sonnensystems",
+                app_description: "BeyondSight ist eine pädagogische 3D-Visualisierung unseres Sonnensystems, die mit wissenschaftlicher Genauigkeit entwickelt wurde. Erkunden Sie Planeten, Monde und Himmelskörper mit detaillierten Informationen von der NASA und anderen Raumfahrtbehörden. Perfekt für Schüler, Pädagogen und Raumfahrtbegeisterte aller Altersgruppen.",
+                feature1_title: "3D-Erkundung",
+                feature1_desc: "Navigieren Sie durch unser Sonnensystem in immersivem 3D",
+                feature2_title: "Wissenschaftliche Daten",
+                feature2_desc: "Genaue Informationen von der NASA und der Weltraumforschung",
+                feature3_title: "Bildungsorientiert",
+                feature3_desc: "Lernen Sie über Planeten, Monde und Weltraumphänomene",
+                start_button: "Erkundung starten",
+                
+                // Loading screen
+                loading_text: "Lade NASA-Sonnensystemdaten...",
+                loading_textures: "Lade hochauflösende Texturen...",
+                
+                // Explorer UI
+                explorer_title: "NASA 3D-Karte des Sonnensystems",
+                instructions_title: "So erkunden Sie",
+                instruction1: "Klicken und ziehen, um die Ansicht zu drehen",
+                instruction2: "Klicken Sie auf Planeten für Informationen",
+                instruction3: "Scrollen zum Zoomen",
+                instruction4: "Rechtsklick auf Objekte zur Inspektion",
+                pause_rotation: "Rotation pausieren",
+                resume_rotation: "Rotation fortsetzen",
+                speed_up: "Beschleunigen",
+                normal_speed: "Normale Geschwindigkeit",
+                zoom_instruction: "Zum Zoomen scrollen",
+                toggle_inspection: "Inspektion aktivieren",
+                disable_inspection: "Inspektion deaktivieren",
+                
+                // Planet info
+                diameter: "Durchmesser:",
+                distance: "Entfernung von der Sonne:",
+                moons: "Monde:",
+                day_length: "Tageslänge:",
+                orbital_period: "Umlaufzeit:",
+                surface_temp: "Oberflächentemperatur:",
+                scientific_details: "Wissenschaftliche Details:",
+                did_you_know: "Wussten Sie schon?",
+                
+                // Inspection panel
+                inspection_title: "Objektinspektion",
+                object_type: "Objekttyp:",
+                object_name: "Objektname:",
+                position: "Position:",
+                rotation: "Rotation:",
+                scale: "Skalierung:",
+                distance_from_camera: "Entfernung von Kamera:",
+                material_info: "Materialinformation:",
+                user_data: "Benutzerdaten:"
+            },
+            fr: {
+                // Welcome screen
+                app_title: "BeyondSight",
+                app_tagline: "Explorez les merveilles de notre système solaire",
+                app_description: "BeyondSight est une visualisation éducative 3D de notre système solaire, développée avec une précision scientifique. Explorez les planètes, les lunes et les corps célestes avec des informations détaillées de la NASA et d'autres agences spatiales. Parfait pour les étudiants, les éducateurs et les passionnés d'espace de tous âges.",
+                feature1_title: "Exploration 3D",
+                feature1_desc: "Naviguez dans notre système solaire en 3D immersif",
+                feature2_title: "Données scientifiques",
+                feature2_desc: "Informations précises de la NASA et de la recherche spatiale",
+                feature3_title: "Éducatif",
+                feature3_desc: "Apprenez sur les planètes, les lunes et les phénomènes spatiaux",
+                start_button: "Commencer l'exploration",
+                
+                // Loading screen
+                loading_text: "Chargement des données du système solaire de la NASA...",
+                loading_textures: "Chargement des textures haute résolution...",
+                
+                // Explorer UI
+                explorer_title: "Carte 3D du système solaire de la NASA",
+                instructions_title: "Comment explorer",
+                instruction1: "Cliquez et faites glisser pour faire pivoter la vue",
+                instruction2: "Cliquez sur les planètes pour obtenir des informations",
+                instruction3: "Faites défiler pour zoomer/dézoomer",
+                instruction4: "Clic droit sur les objets pour inspecter",
+                pause_rotation: "Pause Rotation",
+                resume_rotation: "Reprendre la rotation",
+                speed_up: "Accélérer",
+                normal_speed: "Vitesse normale",
+                zoom_instruction: "Utilisez le défilement pour zoomer",
+                toggle_inspection: "Activer l'inspection",
+                disable_inspection: "Désactiver l'inspection",
+                
+                // Planet info
+                diameter: "Diamètre:",
+                distance: "Distance du Soleil:",
+                moons: "Lunes:",
+                day_length: "Durée du jour:",
+                orbital_period: "Période orbitale:",
+                surface_temp: "Température de surface:",
+                scientific_details: "Détails scientifiques:",
+                did_you_know: "Le saviez-vous?",
+                
+                // Inspection panel
+                inspection_title: "Inspection d'objet",
+                object_type: "Type d'objet:",
+                object_name: "Nom de l'objet:",
+                position: "Position:",
+                rotation: "Rotation:",
+                scale: "Échelle:",
+                distance_from_camera: "Distance de la caméra:",
+                material_info: "Informations sur le matériau:",
+                user_data: "Données utilisateur:"
+            }
+        };
+
+        // Current language
+        let currentLanguage = 'en';
+
+        // Function to change language
+        function changeLanguage(lang) {
+            currentLanguage = lang;
+            
+            // Update HTML direction for RTL languages
+            if (lang === 'ar') {
+                document.body.classList.add('rtl');
+            } else {
+                document.body.classList.remove('rtl');
+            }
+            
+            // Update all elements with data-translate attribute
+            document.querySelectorAll('[data-translate]').forEach(element => {
+                const key = element.getAttribute('data-translate');
+                if (translations[lang] && translations[lang][key]) {
+                    element.textContent = translations[lang][key];
+                }
+            });
+            
+            // Update planet info if a planet is currently selected
+            if (currentPlanet) {
+                showPlanetInfo(currentPlanet);
+            }
+        }
+
+        // Create starfield for welcome screen
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            const starCount = 200;
+            
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                
+                // Random position
+                const x = Math.random() * 100;
+                const y = Math.random() * 100;
+                
+                // Random size
+                const size = Math.random() * 3 + 1;
+                
+                // Random animation delay
+                const delay = Math.random() * 5;
+                
+                star.style.left = `${x}%`;
+                star.style.top = `${y}%`;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.animationDelay = `${delay}s`;
+                
+                starsContainer.appendChild(star);
+            }
+        }
+        
+        // Show the solar system explorer
+        function showSolarSystem() {
+            const welcomeScreen = document.getElementById('welcome-screen');
+            welcomeScreen.style.opacity = '0';
+            
+            setTimeout(() => {
+                welcomeScreen.style.display = 'none';
+                document.getElementById('container').style.display = 'block';
+                initSolarSystem();
+            }, 1500);
+        }
+        
+        // Event listeners
+        document.getElementById('start-btn').addEventListener('click', showSolarSystem);
+        document.getElementById('language-select').addEventListener('change', function() {
+            changeLanguage(this.value);
+        });
+        
+        // Create stars when page loads
+        window.addEventListener('DOMContentLoaded', function() {
+            createStars();
+            // Set initial language
+            changeLanguage(currentLanguage);
+        });
+        
+        // Solar System Explorer Code
+        // High-quality texture URLs from reliable sources
+        const textureUrls = {
+            sun: ["https://tse1.mm.bing.net/th/id/OIP.GHGhdIqbBlEEZAE9lyb7ygHaEc?cb=12&rs=1&pid=ImgDetMain&o=7&rm=3"],
+            mercury: ["https://science.nasa.gov/wp-content/uploads/2023/11/mercury-messenger-globe-pia15162.jpg"],
+            venus: ["https://th.bing.com/th/id/OIP.Upzvi0EJdOeAWOiOKWiwmAHaEp?w=263&h=181&c=7&r=0&o=7&cb=12&dpr=1.3&pid=1.7&rm=3"],
+            earth: ["https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001016/GSFC_20171208_Archive_e001016~large.jpg"],
+            mars: ["https://tse2.mm.bing.net/th/id/OIP.GGLQ1JOLxCWctKSeHHGUqgHaHa?cb=12&rs=1&pid=ImgDetMain&o=7&rm=3"],
+            jupiter: ["https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Jupiter_OPAL_2024.png/1200px-Jupiter_OPAL_2024.png"],
+            saturn: ["https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRQyGvr569Bj63EohN-9FnrHiL4RO0b3tcLMA&s"],
+            uranus: ["https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Uranus_Voyager2_color_calibrated.png/330px-Uranus_Voyager2_color_calibrated.png"],
+            neptune: ["https://www.aquinas.edu/foster-planet-walk/images/neptune.jpg"]
+        };  
+        
+        // Create detailed procedural textures as fallback
+        function createDetailedPlanetTexture(planetType, size = 1024) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            
+            // Base colors and patterns for each planet
+            const planetStyles = {
+                sun: {
+                    baseGradient: ['#FFD700', '#FF4500', '#FF6347'],
+                    features: { type: 'solar_flares', color: '#FF8C00', intensity: 0.8 }
+                },
+                mercury: {
+                    baseGradient: ['#8C7853', '#A52A2A', '#696969'],
+                    features: { type: 'craters', color: '#5D4037', intensity: 0.9 }
+                },
+                venus: {
+                    baseGradient: ['#E6E6FA', '#D8BFD8', '#DDA0DD'],
+                    features: { type: 'clouds', color: '#F5F5DC', intensity: 0.7 }
+                },
+                earth: {
+                    baseGradient: ['#1E90FF', '#228B22', '#8B4513'],
+                    features: { type: 'continents', color: '#006400', intensity: 0.6 }
+                },
+                mars: {
+                    baseGradient: ['#CD5C5C', '#8B0000', '#A52A2A'],
+                    features: { type: 'canyons', color: '#8B4513', intensity: 0.8 }
+                },
+                jupiter: {
+                    baseGradient: ['#F0E68C', '#DAA520', '#B8860B'],
+                    features: { type: 'bands', color: '#8B4513', intensity: 0.9 }
+                },
+                saturn: {
+                    baseGradient: ['#FFD700', '#DAA520', '#B8860B'],
+                    features: { type: 'bands', color: '#8B4513', intensity: 0.7 }
+                },
+                uranus: {
+                    baseGradient: ['#AFEEEE', '#87CEEB', '#4682B4'],
+                    features: { type: 'clouds', color: '#FFFFFF', intensity: 0.5 }
+                },
+                neptune: {
+                    baseGradient: ['#4169E1', '#0000CD', '#191970'],
+                    features: { type: 'storms', color: '#FFFFFF', intensity: 0.6 }
+                }
+            };
+            
+            const style = planetStyles[planetType];
+            if (!style) return canvas;
+            
+            // Create radial gradient for planet base
+            const gradient = ctx.createRadialGradient(
+                size/2, size/2, 0,
+                size/2, size/2, size/2
+            );
+            
+            gradient.addColorStop(0, lightenColor(style.baseGradient[0], 20));
+            gradient.addColorStop(0.5, style.baseGradient[1]);
+            gradient.addColorStop(1, darkenColor(style.baseGradient[2], 10));
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, size, size);
+            
+            // Add planet-specific features
+            addPlanetFeatures(ctx, size, style.features, planetType);
+            
+            return canvas;
+        }
+        
+        function addPlanetFeatures(ctx, size, features, planetType) {
+            ctx.globalAlpha = features.intensity;
+            
+            switch(features.type) {
+                case 'solar_flares':
+                    // Add solar flares for sun
+                    for (let i = 0; i < 50; i++) {
+                        const angle = Math.random() * Math.PI * 2;
+                        const distance = Math.random() * size/3;
+                        const x = size/2 + Math.cos(angle) * distance;
+                        const y = size/2 + Math.sin(angle) * distance;
+                        const length = Math.random() * 50 + 20;
+                        const width = Math.random() * 10 + 5;
+                        
+                        ctx.save();
+                        ctx.translate(x, y);
+                        ctx.rotate(angle);
+                        ctx.fillStyle = features.color;
+                        ctx.fillRect(-width/2, 0, width, length);
+                        ctx.restore();
+                    }
+                    break;
+                    
+                case 'craters':
+                    // Add craters for rocky planets
+                    for (let i = 0; i < 200; i++) {
+                        const x = Math.random() * size;
+                        const y = Math.random() * size;
+                        const radius = Math.random() * 15 + 5;
+                        
+                        if (Math.sqrt(Math.pow(x - size/2, 2) + Math.pow(y - size/2, 2)) < size/2 - radius) {
+                            // Crater rim
+                            ctx.fillStyle = darkenColor(features.color, 30);
+                            ctx.beginPath();
+                            ctx.arc(x, y, radius, 0, Math.PI * 2);
+                            ctx.fill();
+                            
+                            // Crater shadow
+                            ctx.fillStyle = darkenColor(features.color, 50);
+                            ctx.beginPath();
+                            ctx.arc(x - radius/3, y - radius/3, radius * 0.7, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                    break;
+                    
+                case 'clouds':
+                    // Add cloud patterns
+                    for (let i = 0; i < 100; i++) {
+                        const x = Math.random() * size;
+                        const y = Math.random() * size;
+                        const radius = Math.random() * 30 + 10;
+                        
+                        if (Math.sqrt(Math.pow(x - size/2, 2) + Math.pow(y - size/2, 2)) < size/2 - radius) {
+                            ctx.fillStyle = features.color;
+                            ctx.beginPath();
+                            ctx.arc(x, y, radius, 0, Math.PI * 2);
+                            ctx.fill();
+                            
+                            // Smaller clouds nearby
+                            for (let j = 0; j < 3; j++) {
+                                const dx = (Math.random() - 0.5) * radius * 2;
+                                const dy = (Math.random() - 0.5) * radius * 2;
+                                const smallRadius = radius * (Math.random() * 0.5 + 0.3);
+                                
+                                ctx.beginPath();
+                                ctx.arc(x + dx, y + dy, smallRadius, 0, Math.PI * 2);
+                                ctx.fill();
+                            }
+                        }
+                    }
+                    break;
+                    
+                case 'continents':
+                    // Add continent-like shapes for Earth
+                    const continents = 7;
+                    for (let i = 0; i < continents; i++) {
+                        const centerX = size/2 + (Math.random() - 0.5) * size/3;
+                        const centerY = size/2 + (Math.random() - 0.5) * size/3;
+                        
+                        ctx.fillStyle = features.color;
+                        ctx.beginPath();
+                        ctx.moveTo(centerX, centerY);
+                        
+                        const points = 20;
+                        for (let j = 0; j < points; j++) {
+                            const angle = (j / points) * Math.PI * 2;
+                            const distance = size/6 + Math.random() * size/12;
+                            const x = centerX + Math.cos(angle) * distance;
+                            const y = centerY + Math.sin(angle) * distance;
+                            ctx.lineTo(x, y);
+                        }
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                    break;
+                    
+                case 'bands':
+                    // Add atmospheric bands for gas giants
+                    const bands = 15;
+                    const bandHeight = size / bands;
+                    
+                    for (let i = 0; i < bands; i++) {
+                        const y = i * bandHeight;
+                        const bandWidth = Math.random() * 10 + 5;
+                        
+                        ctx.fillStyle = i % 2 === 0 ? features.color : lightenColor(features.color, 40);
+                        ctx.fillRect(0, y, size, bandHeight);
+                        
+                        // Add some turbulence
+                        ctx.fillStyle = i % 2 === 0 ? lightenColor(features.color, 20) : darkenColor(features.color, 20);
+                        for (let j = 0; j < 10; j++) {
+                            const turbulenceX = Math.random() * size;
+                            const turbulenceWidth = Math.random() * 50 + 20;
+                            ctx.fillRect(turbulenceX, y, turbulenceWidth, bandHeight);
+                        }
+                    }
+                    break;
+                    
+                case 'storms':
+                    // Add storm spots for Neptune
+                    for (let i = 0; i < 10; i++) {
+                        const x = size/2 + (Math.random() - 0.5) * size/3;
+                        const y = size/2 + (Math.random() - 0.5) * size/3;
+                        const radius = Math.random() * 40 + 20;
+                        
+                        if (Math.sqrt(Math.pow(x - size/2, 2) + Math.pow(y - size/2, 2)) < size/2 - radius) {
+                            ctx.fillStyle = features.color;
+                            ctx.beginPath();
+                            ctx.arc(x, y, radius, 0, Math.PI * 2);
+                            ctx.fill();
+                            
+                            // Storm spiral
+                            ctx.strokeStyle = features.color;
+                            ctx.lineWidth = 3;
+                            ctx.beginPath();
+                            ctx.arc(x, y, radius * 0.7, 0, Math.PI * 1.5);
+                            ctx.stroke();
+                        }
+                    }
+                    break;
+            }
+            
+            ctx.globalAlpha = 1;
+        }
+
+        function lightenColor(color, percent) {
+            const num = parseInt(color.slice(1), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) + amt;
+            const G = (num >> 8 & 0x00FF) + amt;
+            const B = (num & 0x0000FF) + amt;
+            return "#" + (0x1000000 + (R<255?R<1?0:R:255)*0x10000 +
+                         (G<255?G<1?0:G:255)*0x100 +
+                         (B<255?B<1?0:B:255)).toString(16).slice(1);
+        }
+        
+        function darkenColor(color, percent) {
+            const num = parseInt(color.slice(1), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) - amt;
+            const G = (num >> 8 & 0x00FF) - amt;
+            const B = (num & 0x0000FF) - amt;
+            return "#" + (0x1000000 + (R<255?R<1?0:R:255)*0x10000 +
+                         (G<255?G<1?0:G:255)*0x100 +
+                         (B<255?B<1?0:B:255)).toString(16).slice(1);
+        }
+
+        // Planet data with scientific details and realistic rotation speeds
+        const planetData = {
+            sun: {
+                name: {
+                    en: "Sun",
+                    ar: "الشمس",
+                    de: "Sonne",
+                    fr: "Soleil"
+                },
+                description: {
+                    en: "The Sun is a G-type main-sequence star (G2V) that formed approximately 4.6 billion years ago. It's composed primarily of hydrogen (73%) and helium (25%), with trace amounts of heavier elements. The Sun's core reaches temperatures of about 15 million K, where nuclear fusion converts hydrogen into helium, releasing immense amounts of energy.",
+                    ar: "الشمس هي نجم من النوع G في النسق الأساسي (G2V) تشكلت منذ حوالي 4.6 مليار سنة. تتكون بشكل أساسي من الهيدروجين (73%) والهيليوم (25%)، مع كميات ضئيلة من العناصر الأثقل. تصل درجة حرارة نواة الشمس إلى حوالي 15 مليون كلفن، حيث يحول الاندماج النووي الهيدروجين إلى هيليوم، مما يطلق كميات هائلة من الطاقة.",
+                    de: "Die Sonne ist ein G-Typ-Hauptreihenstern (G2V), der vor etwa 4,6 Milliarden Jahren entstanden ist. Sie besteht hauptsächlich aus Wasserstoff (73%) und Helium (25%) mit Spuren schwererer Elemente. Der Sonnenkern erreicht Temperaturen von etwa 15 Millionen K, wo die Kernfusion Wasserstoff in Helium umwandelt und dabei immense Energiemengen freisetzt.",
+                    fr: "Le Soleil est une étoile de type G de la séquence principale (G2V) qui s'est formée il y a environ 4,6 milliards d'années. Il est composé principalement d'hydrogène (73%) et d'hélium (25%), avec des traces d'éléments plus lourds. Le noyau du Soleil atteint des températures d'environ 15 millions de K, où la fusion nucléaire convertit l'hydrogène en hélium, libérant d'immenses quantités d'énergie."
+                },
+                diameter: "1,391,000 km",
+                distance: "0 km",
+                moons: "0",
+                day: {
+                    en: "27 Earth days (equatorial)",
+                    ar: "27 يوم أرضي (عند خط الاستواء)",
+                    de: "27 Erdtage (äquatorial)",
+                    fr: "27 jours terrestres (équatorial)"
+                },
+                orbit: "N/A",
+                temp: "5,500°C (surface), 15,000,000°C (core)",
+                science: {
+                    en: "The Sun's energy output, or luminosity, is approximately 3.828×10²⁶ watts. It follows an 11-year solar cycle of activity, with periods of increased sunspots and solar flares. The Sun's magnetic field extends throughout the solar system via the solar wind.",
+                    ar: "إنتاج الطاقة الشمسية، أو اللمعان، يبلغ حوالي 3.828×10²⁶ واط. تتبع دورة شمسية مدتها 11 عامًا من النشاط، مع فترات من زيادة البقع الشمسية والتوهجات الشمسية. يمتد المجال المغناطيسي للشمس عبر النظام الشمسي عبر الرياح الشمسية.",
+                    de: "Die Energieabgabe der Sonne, oder Leuchtkraft, beträgt etwa 3,828×10²⁶ Watt. Sie folgt einem 11-jährigen Sonnenzyklus mit Perioden erhöhter Sonnenflecken und Sonneneruptionen. Das Magnetfeld der Sonne erstreckt sich über das gesamte Sonnensystem durch den Sonnenwind.",
+                    fr: "La production d'énergie du Soleil, ou luminosité, is d'environ 3,828×10²⁶ watts. Il suit un cycle solaire de 11 ans d'activité, avec des périodes de taches solaires et d'éruptions solaires accrues. Le champ magnétique du Soleil s'étend à travers le système solaire via le vent solaire."
+                },
+                fact: {
+                    en: "The Sun contains 99.86% of all the mass in the Solar System! It's so large that about 1.3 million Earths could fit inside it.",
+                    ar: "تحتوي الشمس على 99.86% من كتلة النظام الشمسي بأكمله! إنها كبيرة جدًا لدرجة أن حوالي 1.3 مليون أرض يمكن أن تتسع بداخلها.",
+                    de: "Die Sonne enthält 99,86% der gesamten Masse des Sonnensystems! Sie ist so groß, dass etwa 1,3 Millionen Erden hineinpassen würden.",
+                    fr: "Le Soleil contient 99,86% de toute la masse du système solaire ! Il est si grand qu'environ 1,3 million de Terres pourraient y tenir."
+                },
+                color: "#FDB813",
+                size: 20,
+                position: { x: 0, y: 0, z: 0 },
+                rotationSpeed: 0.002,
+                axisTilt: 7.25
+            },
+            mercury: {
+                name: {
+                    en: "Mercury",
+                    ar: "عطارد",
+                    de: "Merkur",
+                    fr: "Mercure"
+                },
+                description: {
+                    en: "Mercury is the smallest and innermost planet in the Solar System. It has no atmosphere to retain heat, resulting in extreme temperature variations from 430°C during the day to -180°C at night. Its surface is heavily cratered, similar to Earth's Moon, and shows evidence of volcanic activity.",
+                    ar: "عطارد هو أصغر كوكب وأقرب كوكب إلى الشمس في النظام الشمسي. ليس له غلاف جوي لحفظ الحرارة، مما يؤدي إلى تباين شديد في درجات الحرارة من 430 درجة مئوية أثناء النهار إلى -180 درجة مئوية في الليل. سطحه مليء بالفوهات، يشبه قمر الأرض، ويظهر دليلاً على النشاط البركاني.",
+                    de: "Merkur ist der kleinste und innerste Planet im Sonnensystem. Er hat keine Atmosphäre, die Wärme speichern kann, was zu extremen Temperaturschwankungen von 430°C am Tag bis -180°C in der Nacht führt. Seine Oberfläche ist stark kraterübersät, ähnlich wie der Erdmond, und zeigt Anzeichen von vulkanischer Aktivität.",
+                    fr: "Mercure est la plus petite et la plus intérieure des planètes du système solaire. Elle n'a pas d'atmosphère pour retenir la chaleur, ce qui entraîne des variations de température extrêmes de 430°C le jour à -180°C la nuit. Sa surface est fortement cratérisée, semblable à la Lune terrestre, et montre des preuves d'activité volcanique."
+                },
+                diameter: "4,879 km",
+                distance: "57.9M km",
+                moons: "0",
+                day: {
+                    en: "59 Earth days",
+                    ar: "59 يوم أرضي",
+                    de: "59 Erdtage",
+                    fr: "59 jours terrestres"
+                },
+                orbit: {
+                    en: "88 Earth days",
+                    ar: "88 يوم أرضي",
+                    de: "88 Erdtage",
+                    fr: "88 jours terrestres"
+                },
+                temp: "-173°C to 427°C",
+                science: {
+                    en: "Mercury has a large iron core that makes up about 85% of its radius, giving it a magnetic field about 1% as strong as Earth's. The planet's orbit has the highest eccentricity of all Solar System planets. NASA's MESSENGER mission revealed water ice in permanently shadowed craters at Mercury's poles.",
+                    ar: "يحتوي عطارد على نواة حديدية كبيرة تشكل حوالي 85% من نصف قطره، مما يمنحه مجالًا مغناطيسيًا بقوة حوالي 1% من مجال الأرض. مدار الكوكب لديه أعلى انحراف بين جميع كواكب النظام الشمسي. كشفت بعثة ماسنجر التابعة لناسا عن جليد الماء في الفوهات المظللة بشكل دائم عند قطبي عطارد.",
+                    de: "Merkur hat einen großen Eisenkern, der etwa 85% seines Radius ausmacht und ihm ein Magnetfeld verleiht, das etwa 1% so stark ist wie das der Erde. Die Umlaufbahn des Planeten hat die höchste Exzentrizität aller Planeten im Sonnensystem. Die NASA-Mission MESSENGER enthüllte Wassereis in permanent beschatteten Kratern an den Polen des Merkur.",
+                    fr: "Mercure a un grand noyau de fer qui représente environ 85% de son rayon, lui donnant un champ magnétique d'environ 1% de celui de la Terre. L'orbite de la planète a l'excentricité la plus élevée de toutes les planètes du système solaire. La mission MESSENGER de la NASA a révélé de la glace d'eau dans des cratères en permanence à l'ombre aux pôles de Mercure."
+                },
+                fact: {
+                    en: "A day on Mercury (sunrise to sunrise) lasts longer than its year! This is due to its 3:2 spin-orbit resonance.",
+                    ar: "اليوم على عطارد (من شروق الشمس إلى شروق الشمس) يستمر لفترة أطول من سنته! هذا بسبب الرنين المداري الدوراني 3:2.",
+                    de: "Ein Tag auf dem Merkur (von Sonnenaufgang zu Sonnenaufgang) dauert länger als sein Jahr! Dies liegt an seiner 3:2 Spin-Orbit-Resonanz.",
+                    fr: "Un jour sur Mercure (du lever au lever du soleil) dure plus longtemps que son année ! Ceci est dû à sa résonance spin-orbite 3:2."
+                },
+                color: "#8C7853",
+                size: 3,
+                position: { x: 30, y: 0, z: 0 },
+                rotationSpeed: 0.008,
+                axisTilt: 0.034
+            },
+            venus: {
+                name: {
+                    en: "Venus",
+                    ar: "الزهرة",
+                    de: "Venus",
+                    fr: "Vénus"
+                },
+                description: {
+                    en: "Venus is often called Earth's sister planet due to their similar size and mass. However, its surface conditions are extremely hostile, with a thick atmosphere of carbon dioxide and clouds of sulfuric acid creating a runaway greenhouse effect. The surface pressure is 92 times that of Earth.",
+                    ar: "غالبًا ما يطلق على الزهرة كوكب الأرض الشقيق بسبب تشابه حجمهما وكتلتيهما. ومع ذلك، فإن ظروف سطحه معادية للغاية، مع غلاف جوي كثيف من ثاني أكسيد الكربون وسحب من حامض الكبريتيك التي تخلق تأثيرًا احتباسيًا حراريًا جامحًا. ضغط السطح يبلغ 92 مرة ضغط الأرض.",
+                    de: "Die Venus wird aufgrund ihrer ähnlichen Größe und Masse oft als Schwesterplanet der Erde bezeichnet. Allerdings sind ihre Oberflächenbedingungen extrem lebensfeindlich, mit einer dichten Atmosphäre aus Kohlendioxid und Wolken aus Schwefelsäure, die einen außer Kontrolle geratenen Treibhauseffekt erzeugen. Der Oberflächendruck ist 92-mal so hoch wie auf der Erde.",
+                    fr: "Vénus est souvent appelée la planète sœur de la Terre en raison de leur taille et masse similaires. Cependant, ses conditions de surface sont extrêmement hostiles, avec une atmosphère épaisse de dioxyde de carbone et des nuages d'acide sulfurique créant un effet de serre incontrôlable. La pression de surface est 92 fois celle de la Terre."
+                },
+                diameter: "12,104 km",
+                distance: "108.2M km",
+                moons: "0",
+                day: {
+                    en: "243 Earth days (retrograde)",
+                    ar: "243 يوم أرضي (رجعي)",
+                    de: "243 Erdtage (rückläufig)",
+                    fr: "243 jours terrestres (rétrograde)"
+                },
+                orbit: {
+                    en: "225 Earth days",
+                    ar: "225 يوم أرضي",
+                    de: "225 Erdtage",
+                    fr: "225 jours terrestres"
+                },
+                temp: "462°C (average)",
+                science: {
+                    en: "Venus rotates backwards compared to other planets, with its day longer than its year. Its surface features volcanoes, mountains, and vast lava plains. Radar mapping by Magellan spacecraft revealed evidence of relatively recent volcanic activity. Venus has no magnetic field, but its ionosphere interacts with the solar wind.",
+                    ar: "تدور الزهرة إلى الخلف مقارنة بالكواكب الأخرى، حيث يكون يومها أطول من سنتها. سطحها يتميز بالبراكين والجبال والسهول البركانية الواسعة. كشفت الخرائط الرادارية من مركبة ماجلان الفضائية عن دليل على نشاط بركاني حديث نسبيًا. ليس للزهرة مجال مغناطيسي، ولكن طبقة الأيونوسفير الخاصة بها تتفاعل مع الرياح الشمسية.",
+                    de: "Die Venus rotiert im Vergleich zu anderen Planeten rückwärts, wobei ihr Tag länger ist als ihr Jahr. Ihre Oberfläche weist Vulkane, Berge und weite Lavaebenen auf. Die Radarkartierung der Raumsonde Magellan ergab Hinweise auf relativ junge vulkanische Aktivität. Die Venus hat kein Magnetfeld, aber ihre Ionosphäre interagiert mit dem Sonnenwind.",
+                    fr: "Vénus tourne à l'envers par rapport aux autres planètes, avec son jour plus long que son année. Sa surface présente des volcans, des montagnes et de vastes plaines de lave. La cartographie radar par la sonde Magellan a révélé des preuves d'une activité volcanique relativement récente. Vénus n'a pas de champ magnétique, mais son ionosphère interagit avec le vent solaire."
+                },
+                fact: {
+                    en: "Venus rotates backwards compared to other planets - the Sun rises in the west and sets in the east! It's also the hottest planet in our solar system.",
+                    ar: "تدور الزهرة إلى الخلف مقارنة بالكواكب الأخرى - تشرق الشمس من الغرب وتغرب في الشرق! وهي أيضًا الكوكب الأكثر سخونة في نظامنا الشمسي.",
+                    de: "Die Venus rotiert im Vergleich zu anderen Planeten rückwärts - die Sonne geht im Westen auf und im Osten unter! Sie ist auch der heißeste Planet in unserem Sonnensystem.",
+                    fr: "Vénus tourne à l'envers par rapport aux autres planètes - le Soleil se lève à l'ouest et se couche à l'est ! C'est aussi la planète la plus chaude de notre système solaire."
+                },
+                color: "#E6E6FA",
+                size: 5,
+                position: { x: 50, y: 0, z: 0 },
+                rotationSpeed: -0.003,
+                axisTilt: 177.4
+            },
+            earth: {
+                name: {
+                    en: "Earth",
+                    ar: "الأرض",
+                    de: "Erde",
+                    fr: "Terre"
+                },
+                description: {
+                    en: "Earth is the only known planet to support life, with a protective atmosphere, liquid water, and a stable climate. It has a dynamic surface with tectonic activity, diverse ecosystems, and a strong magnetic field that protects it from solar radiation. About 71% of Earth's surface is covered by water.",
+                    ar: "الأرض هي الكوكب الوحيد المعروف الذي يدعم الحياة، مع غلاف جوي واقي، وماء سائل، ومناخ مستقر. لديها سطح ديناميكي مع نشاط تكتوني، ونظم إيكولوجية متنوعة، ومجال مغناطيسي قوي يحميها من الإشعاع الشمسي. حوالي 71% من سطح الأرض مغطى بالماء.",
+                    de: "Die Erde ist der einzige bekannte Planet, der Leben unterstützt, mit einer schützenden Atmosphäre, flüssigem Wasser und einem stabilen Klima. Sie hat eine dynamische Oberfläche mit tektonischer Aktivität, vielfältigen Ökosystemen und einem starken Magnetfeld, das sie vor Sonnenstrahlung schützt. Etwa 71% der Erdoberfläche sind mit Wasser bedeckt.",
+                    fr: "La Terre est la seule planète connue à abriter la vie, avec une atmosphère protectrice, de l'eau liquide et un climat stable. Elle has une surface dynamique avec une activité tectonique, des écosystèmes diversifiés et un champ magnétique puissant qui la protège des radiations solaires. Environ 71% de la surface de la Terre est couverte d'eau."
+                },
+                diameter: "12,742 km",
+                distance: "149.6M km",
+                moons: {
+                    en: "1",
+                    ar: "1",
+                    de: "1",
+                    fr: "1"
+                },
+                day: {
+                    en: "24 hours",
+                    ar: "24 ساعة",
+                    de: "24 Stunden",
+                    fr: "24 heures"
+                },
+                orbit: {
+                    en: "365.25 days",
+                    ar: "365.25 يوم",
+                    de: "365,25 Tage",
+                    fr: "365,25 jours"
+                },
+                temp: "15°C (average)",
+                science: {
+                    en: "Earth's atmosphere is 78% nitrogen, 21% oxygen, and 1% other gases. The planet's rotation is gradually slowing due to tidal interactions with the Moon. Earth's magnetic field is generated by the motion of molten iron in its outer core. The planet has one natural satellite, the Moon, which stabilizes Earth's axial tilt.",
+                    ar: "غلاف الأرض الجوي يتكون من 78% نيتروجين، 21% أكسجين، و1% غازات أخرى. دوران الكوكب يتباطأ تدريجيًا بسبب التفاعلات المدية مع القمر. يتم توليد المجال المغناطيسي للأرض من خلال حركة الحديد المنصهر في نواتها الخارجية. الكوكب له قمر طبيعي واحد، القمر، الذي يستقر ميل محور الأرض.",
+                    de: "Die Erdatmosphäre besteht zu 78% aus Stickstoff, 21% Sauerstoff und 1% anderen Gasen. Die Rotation des Planeten verlangsamt sich allmählich aufgrund von Gezeitenwechselwirkungen mit dem Mond. Das Erdmagnetfeld wird durch die Bewegung von geschmolzenem Eisen in seinem äußeren Kern erzeugt. Der Planet hat einen natürlichen Satelliten, den Mond, der die axiale Neigung der Erde stabilisiert.",
+                    fr: "L'atmosphère terrestre est composée de 78% d'azote, 21% d'oxygène et 1% d'autres gaz. La rotation de la planète ralentit progressivement en raison des interactions de marée avec la Lune. Le champ magnétique terrestre est généré par le mouvement du fer en fusion dans son noyau externe. La planète a un satellite naturel, la Lune, qui stabilise l'inclinaison axiale de la Terre."
+                },
+                fact: {
+                    en: "Earth is the only planet not named after a god. The name comes from the Old English word 'ertha' meaning ground. It's also the densest planet in the Solar System.",
+                    ar: "الأرض هي الكوكب الوحيد الذي لم يتم تسميته على اسم إله. الاسم يأتي من الكلمة الإنجليزية القديمة 'ertha' التي تعني الأرض. وهي أيضًا الكوكب الأكثر كثافة في النظام الشمسي.",
+                    de: "Die Erde ist der einzige Planet, der nicht nach einem Gott benannt ist. Der Name kommt vom altenglischen Wort 'ertha', was Boden bedeutet. Sie ist auch der dichteste Planet im Sonnensystem.",
+                    fr: "La Terre est la seule planète qui n'est pas nommée d'après un dieu. Le nom vient du vieil anglais 'ertha' signifiant sol. C'est aussi la planète la plus dense du système solaire."
+                },
+                color: "#6B93D6",
+                size: 5.2,
+                position: { x: 70, y: 0, z: 0 },
+                rotationSpeed: 0.01,
+                axisTilt: 23.5
+            },
+            mars: {
+                name: {
+                    en: "Mars",
+                    ar: "المريخ",
+                    de: "Mars",
+                    fr: "Mars"
+                },
+                description: {
+                    en: "Mars is a cold desert world with a thin atmosphere of carbon dioxide. Its surface features the largest volcano in the solar system (Olympus Mons) and a vast canyon system (Valles Marineris). Polar ice caps of water and dry ice expand and contract with the seasons.",
+                    ar: "المريخ هو عالم صحراوي بارد مع غلاف جوي رقيق من ثاني أكسيد الكربون. سطحه يتميز بأكبر بركان في النظام الشمسي (أوليمبوس مونس) ونظام وادي شاسع (فاليس مارينيريس). تنتشر الأغطية الجليدية القطبية من الماء والجليد الجاف وتتقلص مع الفصول.",
+                    de: "Der Mars ist eine kalte Wüstenwelt mit einer dünnen Atmosphäre aus Kohlendioxid. Seine Oberfläche weist den größten Vulkan im Sonnensystem (Olympus Mons) und ein riesiges Canyonsystem (Valles Marineris) auf. Polare Eiskappen aus Wasser und Trockeneis dehnen sich mit den Jahreszeiten aus und ziehen sich zusammen.",
+                    fr: "Mars est un monde désertique froid avec une fine atmosphère de dioxyde de carbone. Sa surface présente le plus grand volcan du système solaire (Olympus Mons) et un vaste système de canyons (Valles Marineris). Les calottes polaires de glace d'eau et de glace carbonique se dilatent et se contractent avec les saisons."
+                },
+                diameter: "6,779 km",
+                distance: "227.9M km",
+                moons: {
+                    en: "2 (Phobos and Deimos)",
+                    ar: "2 (فوبوس وديموس)",
+                    de: "2 (Phobos und Deimos)",
+                    fr: "2 (Phobos et Déimos)"
+                },
+                day: {
+                    en: "24.6 hours",
+                    ar: "24.6 ساعة",
+                    de: "24,6 Stunden",
+                    fr: "24,6 heures"
+                },
+                orbit: {
+                    en: "687 Earth days",
+                    ar: "687 يوم أرضي",
+                    de: "687 Erdtage",
+                    fr: "687 jours terrestres"
+                },
+                temp: "-87°C to -5°C",
+                science: {
+                    en: "Mars shows evidence of past water activity, with dry riverbeds, lakebeds, and minerals that form in water. Its thin atmosphere offers little protection from solar radiation. The planet has seasons similar to Earth due to its axial tilt. NASA rovers have found organic molecules and evidence of ancient habitable environments.",
+                    ar: "يظهر المريخ دليلاً على نشاط مائي سابق، مع مجاري أنهار جافة، وقيعان بحيرات، ومعادن تتشكل في الماء. غلافه الجوي الرقيق يوفر حماية قليلة من الإشعاع الشمسي. الكوكب له فصول مشابهة للأرض بسبب ميل محوره. عثرت مركبات ناسا الجوالة على جزيئات عضوية وأدلة على بيئات صالحة للسكن في العصور القديمة.",
+                    de: "Der Mars zeigt Hinweise auf vergangene Wasseraktivität mit ausgetrockneten Flussbetten, Seeböden und Mineralien, die sich in Wasser bilden. Seine dünne Atmosphäre bietet wenig Schutz vor Sonnenstrahlung. Der Planet hat aufgrund seiner axialen Neigung Jahreszeiten ähnlich der Erde. NASA-Rover haben organische Moleküle und Hinweise auf alte bewohnbare Umgebungen gefunden.",
+                    fr: "Mars montre des preuves d'une activité hydrique passée, avec des lits de rivières asséchés, des lits de lacs et des minéraux qui se forment dans l'eau. Son atmosphère mince offre peu de protection contre les radiations solaires. La planète a des saisons similaires à la Terre en raison de son inclinaison axiale. Les rovers de la NASA ont trouvé des molécules organiques et des preuves d'environnements habitables anciens."
+                },
+                fact: {
+                    en: "Mars has the largest volcano in the solar system, Olympus Mons, which is about the size of Arizona and three times taller than Mount Everest!",
+                    ar: "المريخ لديه أكبر بركان في النظام الشمسي، أوليمبوس مونس، الذي يمثل حجم أريزونا تقريبًا وأطول بثلاث مرات من جبل إفرست!",
+                    de: "Der Mars hat den größten Vulkan im Sonnensystem, den Olympus Mons, der etwa so groß wie Arizona und dreimal höher als der Mount Everest ist!",
+                    fr: "Mars a le plus grand volcan du système solaire, Olympus Mons, qui a à peu près la taille de l'Arizona et est trois fois plus haut que le mont Everest !"
+                },
+                color: "#CD5C5C",
+                size: 4,
+                position: { x: 90, y: 0, z: 0 },
+                rotationSpeed: 0.009,
+                axisTilt: 25.2
+            },
+            jupiter: {
+                name: {
+                    en: "Jupiter",
+                    ar: "المشتري",
+                    de: "Jupiter",
+                    fr: "Jupiter"
+                },
+                description: {
+                    en: "Jupiter is the largest planet in our solar system, a gas giant composed primarily of hydrogen and helium. Its most prominent feature is the Great Red Spot, a persistent anticyclonic storm larger than Earth. Jupiter has a strong magnetic field and a faint ring system.",
+                    ar: "المشتري هو أكبر كوكب في نظامنا الشمسي، عملاق غازي يتكون بشكل أساسي من الهيدروجين والهيليوم. أبرز معالمه هي البقعة الحمراء العظيمة، عاصفة مضادة للاعصار مستمرة أكبر من الأرض. للمشتري مجال مغناطيسي قوي ونظام حلقات خافت.",
+                    de: "Jupiter ist der größte Planet in unserem Sonnensystem, ein Gasriese, der hauptsächlich aus Wasserstoff und Helium besteht. Seine markanteste Eigenschaft ist der Große Rote Fleck, ein beständiger antizyklonaler Sturm, der größer als die Erde ist. Jupiter hat ein starkes Magnetfeld und ein schwaches Ringsystem.",
+                    fr: "Jupiter est la plus grande planète de notre système solaire, une géante gazeuse composée principalement d'hydrogène et d'hélium. Sa caractéristique la plus proéminente est la Grande Tache Rouge, une tempête anticyclonique persistante plus grande que la Terre. Jupiter a un champ magnétique puissant et un faible système d'anneaux."
+                },
+                diameter: "139,820 km",
+                distance: "778.5M km",
+                moons: {
+                    en: "79 (including Io, Europa, Ganymede, Callisto)",
+                    ar: "79 (بما في ذلك آيو، أوروبا، جانيميد، كاليستو)",
+                    de: "79 (einschließlich Io, Europa, Ganymed, Kallisto)",
+                    fr: "79 (dont Io, Europe, Ganymède, Callisto)"
+                },
+                day: {
+                    en: "10 hours",
+                    ar: "10 ساعات",
+                    de: "10 Stunden",
+                    fr: "10 heures"
+                },
+                orbit: {
+                    en: "11.86 Earth years",
+                    ar: "11.86 سنة أرضية",
+                    de: "11,86 Erdenjahre",
+                    fr: "11,86 années terrestres"
+                },
+                temp: "-108°C (cloud tops)",
+                science: {
+                    en: "Jupiter's composition is similar to the Sun, mostly hydrogen and helium. It radiates more heat than it receives from the Sun. The planet's fast rotation causes noticeable flattening at the poles. Jupiter's moon Europa has a subsurface ocean that may harbor life. The Juno mission is currently studying Jupiter's composition, gravity field, and magnetic field.",
+                    ar: "تكوين المشتري يشبه الشمس، معظمه هيدروجين وهيليوم. يشع حرارة أكثر مما يتلقى من الشمس. دوران الكوكب السريع يسبب تسطيحًا ملحوظًا عند القطبين. قمر المشتري أوروبا لديه محيط تحت السطح قد يحتوي على الحياة. مهمة جونو تدرس حاليًا تكوين المشتري، مجال الجاذبية، والمجال المغناطيسي.",
+                    de: "Jupiters Zusammensetzung ähnelt der Sonne, hauptsächlich Wasserstoff und Helium. Er strahlt mehr Wärme ab, als er von der Sonne empfängt. Die schnelle Rotation des Planeten verursacht eine merkliche Abflachung an den Polen. Jupiters Mond Europa hat einen unterirdischen Ozean, der Leben beherbergen könnte. Die Juno-Mission untersucht derzeit Jupiters Zusammensetzung, Gravitationsfeld und Magnetfeld.",
+                    fr: "La composition de Jupiter est similaire à celle du Soleil, principalement de l'hydrogène et de l'hélium. Il rayonne plus de chaleur qu'il n'en reçoit du Soleil. La rotation rapide de la planète provoque un aplatissement notable aux pôles. La lune de Jupiter, Europe, a un océan sous la surface qui pourrait abriter la vie. La mission Juno étudie actuellement la composition de Jupiter, son champ gravitationnel et son champ magnétique."
+                },
+                fact: {
+                    en: "Jupiter's Great Red Spot is a giant storm that has been raging for at least 400 years. It's so large that three Earths could fit inside it!",
+                    ar: "البقعة الحمراء العظيمة للمشتري هي عاصفة عملاقة مستمرة منذ 400 عام على الأقل. إنها كبيرة جدًا لدرجة أن ثلاثة كواكب أرض يمكن أن تتسع بداخلها!",
+                    de: "Der Große Rote Fleck des Jupiter ist ein riesiger Sturm, der seit mindestens 400 Jahren tobt. Er ist so groß, dass drei Erden hineinpassen würden!",
+                    fr: "La Grande Tache Rouge de Jupiter est une tempête géante qui fait rage depuis au moins 400 ans. Elle est si grande que trois Terres pourraient y tenir !"
+                },
+                color: "#F0E68C",
+                size: 12,
+                position: { x: 130, y: 0, z: 0 },
+                rotationSpeed: 0.03,
+                axisTilt: 3.1
+            },
+            saturn: {
+                name: {
+                    en: "Saturn",
+                    ar: "زحل",
+                    de: "Saturn",
+                    fr: "Saturne"
+                },
+                description: {
+                    en: "Saturn is famous for its spectacular ring system, which is composed mostly of ice particles with a smaller amount of rocky debris and dust. It's a gas giant like Jupiter, with a similar composition but less dense. Saturn has a hexagon-shaped storm at its north pole.",
+                    ar: "يشتهر زحل بنظام حلقاته المذهل، الذي يتكون معظمه من جزيئات الجليد مع كمية أقل من الحطام الصخري والغبار. إنه عملاق غازي مثل المشتري، مع تكوين مشابه ولكن أقل كثافة. لزحل عاصفة سداسية الشكل عند قطبه الشمالي.",
+                    de: "Der Saturn ist berühmt für sein spektakuläres Ringsystem, das hauptsächlich aus Eispartikeln mit einer kleineren Menge an Gesteinstrümmern und Staub besteht. Er ist ein Gasriese wie Jupiter, mit einer ähnlichen Zusammensetzung, aber weniger dicht. Saturn hat einen sechseckigen Sturm an seinem Nordpol.",
+                    fr: "Saturne est célèbre pour son spectaculaire système d'anneaux, composé principalement de particules de glace avec une plus petite quantité de débris rocheux et de poussière. C'est une géante gazeuse comme Jupiter, avec une composition similaire mais moins dense. Saturne a une tempête hexagonale à son pôle nord."
+                },
+                diameter: "116,460 km",
+                distance: "1.4B km",
+                moons: {
+                    en: "82 (including Titan, Enceladus)",
+                    ar: "82 (بما في ذلك تيتان، إنسيلادوس)",
+                    de: "82 (einschließlich Titan, Enceladus)",
+                    fr: "82 (dont Titan, Encelade)"
+                },
+                day: {
+                    en: "10.7 hours",
+                    ar: "10.7 ساعة",
+                    de: "10,7 Stunden",
+                    fr: "10,7 heures"
+                },
+                orbit: {
+                    en: "29.5 Earth years",
+                    ar: "29.5 سنة أرضية",
+                    de: "29,5 Erdenjahre",
+                    fr: "29,5 années terrestres"
+                },
+                temp: "-138°C",
+                science: {
+                    en: "Saturn's rings extend up to 282,000 km from the planet but are only about 20 meters thick. The moon Titan has a thick atmosphere and liquid methane lakes. Enceladus has geysers that eject water vapor, suggesting a subsurface ocean. The Cassini mission provided detailed data about Saturn's system before its deliberate plunge into the planet in 2017.",
+                    ar: "تمتد حلقات زحل حتى 282,000 كم من الكوكب ولكنها بسماكة حوالي 20 متر فقط. قمر تيتان لديه غلاف جوي سميك وبحيرات من الميثان السائل. إنسيلادوس لديه نوافير تطلق بخار الماء، مما يشير إلى وجود محيط تحت السطح. قدمت مهمة كاسيني بيانات مفصلة عن نظام زحل قبل غرقها المتعمد في الكوكب في عام 2017.",
+                    de: "Saturns Ringe erstrecken sich bis zu 282.000 km vom Planeten, sind aber nur etwa 20 Meter dick. Der Mond Titan hat eine dichte Atmosphäre und flüssige Methanseen. Enceladus hat Geysire, die Wasserdampf ausstoßen, was auf einen unterirdischen Ozean hindeutet. Die Cassini-Mission lieferte detaillierte Daten über das Saturnsystem, bevor sie 2017 gezielt in den Planeten stürzte.",
+                    fr: "Les anneaux de Saturne s'étendent jusqu'à 282 000 km de la planète mais ne mesurent qu'environ 20 mètres d'épaisseur. La lune Titan a une atmosphère épaisse et des lacs de méthane liquide. Encelade a des geysers qui éjectent de la vapeur d'eau, suggérant un océan sous la surface. La mission Cassini a fourni des données détaillées sur le système de Saturne avant sa chute délibérée dans la planète en 2017."
+                },
+                fact: {
+                    en: "Saturn is the least dense planet in our solar system. It would float if you could find a bathtub big enough!",
+                    ar: "زحل هو الكوكب الأقل كثافة في نظامنا الشمسي. سوف يطفو إذا استطعت العثور على حوض استحمام كبير بما يكفي!",
+                    de: "Saturn ist der am wenigsten dichte Planet in unserem Sonnensystem. Er würde schwimmen, wenn man eine Badewanne finden würde, die groß genug ist!",
+                    fr: "Saturne est la planète la moins dense de notre système solaire. Elle flotterait si vous pouviez trouver une baignoire assez grande !"
+                },
+                color: "#FFD700",
+                size: 10,
+                position: { x: 170, y: 0, z: 0 },
+                rotationSpeed: 0.025,
+                axisTilt: 26.7
+            },
+            uranus: {
+                name: {
+                    en: "Uranus",
+                    ar: "أورانوس",
+                    de: "Uranus",
+                    fr: "Uranus"
+                },
+                description: {
+                    en: "Uranus is an ice giant with a unique sideways rotation, likely due to a collision early in its history. It has a pale blue color from methane in its atmosphere, which absorbs red light. Uranus has a faint ring system and 27 known moons.",
+                    ar: "أورانوس هو عملاق جليدي مع دوران جانبي فريد، على الأرجح بسبب تصادم في وقت مبكر من تاريخه. له لون أزرق باهت من الميثان في غلافه الجوي، الذي يمتص الضوء الأحمر. لأورانوس نظام حلقات خافت و27 قمرًا معروفًا.",
+                    de: "Uranus ist ein Eisriese mit einer einzigartigen seitlichen Rotation, wahrscheinlich aufgrund einer Kollision in seiner frühen Geschichte. Er hat eine blassblaue Farbe durch Methan in seiner Atmosphäre, das rotes Licht absorbiert. Uranus hat ein schwaches Ringsystem und 27 bekannte Monde.",
+                    fr: "Uranus est une géante de glace avec une rotation latérale unique, probablement due à une collision au début de son histoire. Elle a une couleur bleu pâle due au méthane dans son atmosphère, qui absorbe la lumière rouge. Uranus has un faible système d'anneaux et 27 lunes connues."
+                },
+                diameter: "50,724 km",
+                distance: "2.9B km",
+                moons: {
+                    en: "27",
+                    ar: "27",
+                    de: "27",
+                    fr: "27"
+                },
+                day: {
+                    en: "17 hours",
+                    ar: "17 ساعة",
+                    de: "17 Stunden",
+                    fr: "17 heures"
+                },
+                orbit: {
+                    en: "84 Earth years",
+                    ar: "84 سنة أرضية",
+                    de: "84 Erdenjahre",
+                    fr: "84 années terrestres"
+                },
+                temp: "-195°C",
+                science: {
+                    en: "Uranus has the coldest atmosphere of any planet in the Solar System. Its magnetic field is tilted 59 degrees from its rotational axis and offset from the center. The planet's interior is thought to consist of a rocky core surrounded by a mantle of water, ammonia, and methane ices. Voyager 2 is the only spacecraft to have visited Uranus, in 1986.",
+                    ar: "أورانوس لديه أبرد غلاف جوي من أي كوكب في النظام الشمسي. مجاله المغناطيسي مائل 59 درجة عن محور دورانه ومنزاح عن المركز. يُعتقد أن باطن الكوكب يتكون من نواة صخرية محاطة بغطاء من جليد الماء والأمونيا والميثان. فوياجر 2 هي المركبة الفضائية الوحيدة التي زارت أورانوس، في عام 1986.",
+                    de: "Uranus hat die kälteste Atmosphäre aller Planeten im Sonnensystem. Sein Magnetfeld ist um 59 Grad von seiner Rotationsachse geneigt und vom Zentrum versetzt. Das Innere des Planeten soll aus einem felsigen Kern bestehen, der von einem Mantel aus Wasser-, Ammoniak- und Methaneis umgeben ist. Voyager 2 ist die einzige Raumsonde, die Uranus 1986 besucht hat.",
+                    fr: "Uranus a l'atmosphère la plus froide de toutes les planètes du système solaire. Son champ magnétique est incliné de 59 degrés par rapport à son axe de rotation et décalé du centre. L'intérieur de la planète est censé consister en un noyau rocheux entouré d'un manteau de glaces d'eau, d'ammoniac et de méthane. Voyager 2 est le seul vaisseau spatial à avoir visité Uranus, en 1986."
+                },
+                fact: {
+                    en: "Uranus rotates on its side, with an axial tilt of 98 degrees. This gives it extreme seasons where each pole gets about 42 years of continuous sunlight followed by 42 years of darkness!",
+                    ar: "يدور أورانوس على جانبه، مع ميل محوري قدره 98 درجة. هذا يمنحه فصولًا متطرفة حيث يحصل كل قطب على حوالي 42 سنة من ضوء الشمس المستمر تليها 42 سنة من الظلام!",
+                    de: "Uranus rotiert auf der Seite, mit einer axialen Neigung von 98 Grad. Dies gibt ihm extreme Jahreszeiten, in denen jeder Pol etwa 42 Jahre kontinuierliches Sonnenlicht erhält, gefolgt von 42 Jahren Dunkelheit!",
+                    fr: "Uranus tourne sur le côté, avec une inclinaison axiale de 98 degrés. Cela lui donne des saisons extrêmes où chaque pôle reçoit environ 42 ans de lumière solaire continue suivis de 42 ans d'obscurité !"
+                },
+                color: "#AFEEEE",
+                size: 7,
+                position: { x: 200, y: 0, z: 0 },
+                rotationSpeed: 0.015,
+                axisTilt: 97.8
+            },
+            neptune: {
+                name: {
+                    en: "Neptune",
+                    ar: "نبتون",
+                    de: "Neptun",
+                    fr: "Neptune"
+                },
+                description: {
+                    en: "Neptune is the windiest planet, with speeds reaching 2,100 km/h. It's similar to Uranus as an ice giant, with a deep blue color from atmospheric methane. Neptune has a dynamic atmosphere with large storms, including the Great Dark Spot observed by Voyager 2.",
+                    ar: "نبتون هو الكوكب الأكثر رياحًا، بسرعات تصل إلى 2,100 كم/ساعة. إنه مشابه لأورانوس كعملاق جليدي، مع لون أزرق عميق من الميثان الجوي. لنبتون غلاف جوي ديناميكي مع عواصف كبيرة، بما في ذلك البقعة المظلمة العظيمة التي لاحظها فوياجر 2.",
+                    de: "Neptun ist der windigste Planet mit Geschwindigkeiten von bis zu 2.100 km/h. Er ähnelt Uranus als Eisriese mit einer tiefblauen Farbe durch atmosphärisches Methan. Neptun hat eine dynamische Atmosphäre mit großen Stürmen, einschließlich des Großen Dunklen Flecks, der von Voyager 2 beobachtet wurde.",
+                    fr: "Neptune est la planète la plus venteuse, avec des vitesses atteignant 2 100 km/h. Elle est similaire à Uranus en tant que géante de glace, avec une couleur bleu profond due au méthane atmosphérique. Neptune a une atmosphère dynamique avec de grandes tempêtes, y compris la Grande Tache Sombre observée par Voyager 2."
+                },
+                diameter: "49,244 km",
+                distance: "4.5B km",
+                moons: {
+                    en: "14 (including Triton)",
+                    ar: "14 (بما في ذلك ترايتون)",
+                    de: "14 (einschließlich Triton)",
+                    fr: "14 (dont Triton)"
+                },
+                day: {
+                    en: "16 hours",
+                    ar: "16 ساعة",
+                    de: "16 Stunden",
+                    fr: "16 heures"
+                },
+                orbit: {
+                    en: "165 Earth years",
+                    ar: "165 سنة أرضية",
+                    de: "165 Erdenjahre",
+                    fr: "165 années terrestres"
+                },
+                temp: "-201°C",
+                science: {
+                    en: "Neptune was the first planet located through mathematical predictions rather than direct observation. Its moon Triton orbits in the opposite direction to Neptune's rotation and is gradually spiraling inward. Neptune radiates more than twice the energy it receives from the Sun. The planet's weather patterns are driven by internal heat rather than solar energy.",
+                    ar: "كان نبتون أول كوكب يتم تحديد موقعه من خلال التوقعات الرياضية بدلاً من الملاحظة المباشرة. قمره ترايتون يدور في الاتجاه المعاكس لدوران نبتون ويقترب تدريجيًا إلى الداخل. يشع نبتون أكثر من ضعف الطاقة التي يتلقاها من الشمس. أنماط الطقس للكوكب مدفوعة بالحرارة الداخلية بدلاً من الطاقة الشمسية.",
+                    de: "Neptun war der erste Planet, der durch mathematische Vorhersagen und nicht durch direkte Beobachtung entdeckt wurde. Sein Mond Triton umkreist ihn entgegengesetzt zur Rotation des Neptun und spiralt allmählich nach innen. Neptun strahlt mehr als doppelt so viel Energie ab, wie er von der Sonne empfängt. Die Wetterphänomene des Planeten werden durch innere Hitze und nicht durch Sonnenenergie angetrieben.",
+                    fr: "Neptune a été la première planète localisée par des prédictions mathématiques plutôt que par observation directe. Sa lune Triton orbite dans la direction opposée à la rotation de Neptune et spiralent progressivement vers l'intérieur. Neptune rayonne plus de deux fois l'énergie qu'elle reçoit du Soleil. Les conditions météorologiques de la planète sont entraînées par la chaleur interne plutôt que par l'énergie solaire."
+                },
+                fact: {
+                    en: "Neptune has the strongest winds in the Solar System, reaching speeds of 2,100 km/h! Despite being farther from the Sun, its internal heat source makes its atmosphere as warm as Uranus's.",
+                    ar: "نبتون لديه أقوى رياح في النظام الشمسي، تصل سرعتها إلى 2,100 كم/ساعة! على الرغم من بعده عن الشمس، فإن مصدر الحرارة الداخلي يجعل غلافه الجوي دافئًا مثل غلاف أورانوس.",
+                    de: "Neptun hat die stärksten Winde im Sonnensystem, die Geschwindigkeiten von 2.100 km/h erreichen! Obwohl er weiter von der Sonne entfernt ist, macht seine interne Wärmequelle seine Atmosphäre so warm wie die des Uranus.",
+                    fr: "Neptune a les vents les plus forts du système solaire, atteignant des vitesses de 2 100 km/h ! Bien qu'elle soit plus éloignée du Soleil, sa source de chaleur interne rend son atmosphère aussi chaude que celle d'Uranus."
+                },
+                color: "#4169E1",
+                size: 7,
+                position: { x: 230, y: 0, z: 0 },
+                rotationSpeed: 0.018,
+                axisTilt: 28.3
+            }
+        };
+
+        // Three.js variables
+        let scene, camera, renderer, controls;
+        let planets = {};
+        let raycaster, mouse;
+        let currentPlanet = null;
+        let textureLoader;
+        let loadedTextures = 0;
+        let totalTextures = Object.keys(textureUrls).length;
+        let isRotating = true;
+        let speedMultiplier = 1;
+        let inspectionEnabled = false;
+        
+        // Initialize the 3D scene
+        function initSolarSystem() {
+            // Create scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x000010);
+            
+            // Create camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 3000);
+            camera.position.set(0, 50, 200);
+            
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.getElementById('container').appendChild(renderer.domElement);
+            
+            // Add orbit controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minDistance = 10;
+            controls.maxDistance = 800;
+            controls.rotateSpeed = 0.5;
+            
+            // Initialize texture loader
+            textureLoader = new THREE.TextureLoader();
+            
+            // Add lighting - Increased brightness
+            const ambientLight = new THREE.AmbientLight(0x666666);
+            scene.add(ambientLight);
+
+            const sunLight = new THREE.PointLight(0xffffff, 3, 2000);
+            sunLight.position.set(0, 0, 0);
+            sunLight.castShadow = true;
+            sunLight.shadow.mapSize.width = 2048;
+            sunLight.shadow.mapSize.height = 2048;
+            scene.add(sunLight);
+            
+            // Add stars
+            addStars();
+            
+            // Create planets with textures
+            createPlanetsWithTextures();
+            
+            // Set up raycasting for planet selection
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+            
+            // Event listeners
+            window.addEventListener('resize', onWindowResize);
+            renderer.domElement.addEventListener('click', onPlanetClick);
+            renderer.domElement.addEventListener('contextmenu', onRightClick);
+            
+            // Create planet selector buttons
+            createPlanetSelector();
+            
+            // Add control button event listeners
+            document.getElementById('toggleRotation').addEventListener('click', toggleRotation);
+            document.getElementById('speedUp').addEventListener('click', speedUp);
+            document.getElementById('toggleInspection').addEventListener('click', toggleInspection);
+            document.getElementById('closeInspection').addEventListener('click', hideInspectionPanel);
+            
+            // Start animation loop
+            animate();
+        }
+        
+        // Add stars to the background
+        function addStars() {
+            const starGeometry = new THREE.BufferGeometry();
+            const starCount = 10000;
+            const positions = new Float32Array(starCount * 3);
+            const colors = new Float32Array(starCount * 3);
+            
+            for (let i = 0; i < starCount * 3; i += 3) {
+                positions[i] = (Math.random() - 0.5) * 3000;
+                positions[i + 1] = (Math.random() - 0.5) * 3000;
+                positions[i + 2] = (Math.random() - 0.5) * 3000;
+                
+                // Random star colors
+                const color = new THREE.Color();
+                color.setHSL(Math.random() * 0.1 + 0.5, 0.5, Math.random() * 0.5 + 0.5);
+                colors[i] = color.r;
+                colors[i + 1] = color.g;
+                colors[i + 2] = color.b;
+            }
+            
+            starGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            starGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            
+            const starMaterial = new THREE.PointsMaterial({
+                size: 2,
+                sizeAttenuation: true,
+                vertexColors: true
+            });
+            
+            const stars = new THREE.Points(starGeometry, starMaterial);
+            scene.add(stars);
+        }
+        
+        // Create all planets with high-quality textures
+        function createPlanetsWithTextures() {
+            for (const planetKey in planetData) {
+                const data = planetData[planetKey];
+                
+                // Create planet geometry
+                const geometry = new THREE.SphereGeometry(data.size, 64, 64);
+                
+                // Try to load external texture first, fall back to procedural
+                loadPlanetTexture(planetKey, geometry, data);
+            }
+        }
+        
+        function loadPlanetTexture(planetKey, geometry, data) {
+            const urls = textureUrls[planetKey];
+            let textureLoaded = false;
+            
+            // Try each URL in the list
+            for (let i = 0; i < urls.length && !textureLoaded; i++) {
+                textureLoader.load(
+                    urls[i],
+                    // Success callback
+                    (texture) => {
+                        textureLoaded = true;
+                        
+                        // Fix texture wrapping - use ClampToEdgeWrapping instead of RepeatWrapping
+                        texture.wrapS = THREE.ClampToEdgeWrapping;
+                        texture.wrapT = THREE.ClampToEdgeWrapping;
+                        
+                        // Reset repeat to 1,1 to use the full texture
+                        texture.repeat.set(1, 1);
+                        
+                        // Try different flip settings
+                        texture.flipY = false;
+                        
+                        createPlanetWithTexture(planetKey, geometry, data, texture);
+                        updateLoadingProgress();
+                    },
+                    // Progress callback
+                    undefined,
+                    // Error callback
+                    (error) => {
+                        console.log(`Failed to load ${planetKey} texture from: ${urls[i]}`);
+                        // Try next URL or fall back to procedural
+                        if (i === urls.length - 1) {
+                            console.log(`Using procedural fallback for ${planetKey}`);
+                            // All URLs failed, use procedural texture
+                            const canvas = createDetailedPlanetTexture(planetKey, 1024);
+                            const texture = new THREE.CanvasTexture(canvas);
+                            
+                            // Also use ClampToEdgeWrapping for procedural textures
+                            texture.wrapS = THREE.ClampToEdgeWrapping;
+                            texture.wrapT = THREE.ClampToEdgeWrapping;
+                            texture.repeat.set(1, 1);
+                            
+                            createPlanetWithTexture(planetKey, geometry, data, texture);
+                            updateLoadingProgress();
+                        }
+                    }
+                );
+            }
+        }
+        
+        function createPlanetWithTexture(planetKey, geometry, data, texture) {
+            // Create material with the texture
+            const material = new THREE.MeshPhongMaterial({
+                map: texture,
+                shininess: 10,
+                specular: 0x333333
+            });
+            
+            // Create planet mesh
+            const planet = new THREE.Mesh(geometry, material);
+            planet.position.set(data.position.x, data.position.y, data.position.z);
+            planet.castShadow = true;
+            planet.receiveShadow = true;
+            
+            // Apply axial tilt
+            planet.rotation.z = data.axisTilt * Math.PI / 180;
+            
+            // Store planet data for later reference
+            planet.userData = { name: planetKey, ...data };
+            planets[planetKey] = planet;
+            
+            // Add to scene
+            scene.add(planet);
+            
+            // Add orbit ring (except for Sun)
+            if (planetKey !== 'sun') {
+                const orbitGeometry = new THREE.RingGeometry(
+                    data.position.x - 0.5, 
+                    data.position.x + 0.5, 
+                    128
+                );
+                const orbitMaterial = new THREE.MeshBasicMaterial({ 
+                    color: 0x444444, 
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.2
+                });
+                const orbit = new THREE.Mesh(orbitGeometry, orbitMaterial);
+                orbit.rotation.x = Math.PI / 2;
+                scene.add(orbit);
+            }
+            
+            // Add special features for certain planets
+            if (planetKey === 'saturn') {
+                // Add rings to Saturn
+                const ringGeometry = new THREE.RingGeometry(data.size + 2, data.size + 5, 64);
+                const ringMaterial = new THREE.MeshPhongMaterial({
+                    color: 0xFFD700,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.7
+                });
+                const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+                ring.rotation.x = Math.PI / 2;
+                planet.add(ring);
+            }
+            
+            // Special treatment for Sun - make it glow
+            if (planetKey === 'sun') {
+                const sunGlowGeometry = new THREE.SphereGeometry(data.size * 1.2, 32, 32);
+                const sunGlowMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xFDB813,
+                    transparent: true,
+                    opacity: 0.3
+                });
+                const sunGlow = new THREE.Mesh(sunGlowGeometry, sunGlowMaterial);
+                planet.add(sunGlow);
+            }
+        }
+        
+        function updateLoadingProgress() {
+            loadedTextures++;
+            const progress = Math.round((loadedTextures / totalTextures) * 100);
+            document.getElementById('textureStatus').textContent = `Loading textures... ${progress}%`;
+            
+            if (loadedTextures === totalTextures) {
+                setTimeout(() => {
+                    document.getElementById('loading').style.opacity = '0';
+                    setTimeout(() => {
+                        document.getElementById('loading').style.display = 'none';
+                    }, 1000);
+                }, 500);
+            }
+        }
+        
+        // Create planet selector buttons
+        function createPlanetSelector() {
+            const selector = document.getElementById('planetSelector');
+            
+            // Include the Sun in the selector
+            for (const planetKey in planetData) {
+                const data = planetData[planetKey];
+                const btn = document.createElement('div');
+                btn.className = 'planet-btn';
+                
+                // Create mini texture for button
+                const miniCanvas = createDetailedPlanetTexture(planetKey, 120);
+                btn.style.backgroundImage = `url(${miniCanvas.toDataURL()})`;
+                btn.dataset.planet = planetKey;
+                
+                const label = document.createElement('div');
+                label.className = 'planet-label';
+                label.textContent = data.name[currentLanguage];
+                btn.appendChild(label);
+                
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    focusOnPlanet(planetKey);
+                });
+                
+                selector.appendChild(btn);
+            }
+        }
+        
+        // Focus camera on a specific planet
+        function focusOnPlanet(planetKey) {
+            const planet = planets[planetKey];
+            if (!planet) return;
+            
+            // Calculate position to view the planet
+            const planetPosition = planet.position.clone();
+            const direction = planetPosition.clone().sub(camera.position).normalize();
+            const targetPosition = planetPosition.clone().sub(direction.multiplyScalar(planet.userData.size * 4));
+            
+            // Animate camera to new position
+            animateCameraTo(targetPosition, planetPosition);
+            
+            // Show planet info
+            showPlanetInfo(planetKey);
+        }
+        
+        // Animate camera to a new position
+        function animateCameraTo(position, lookAt) {
+            controls.enabled = false;
+            
+            const startPosition = camera.position.clone();
+            const startTarget = controls.target.clone();
+            const startTime = Date.now();
+            const duration = 1500;
+            
+            function updateCamera() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Smooth easing function
+                const easeProgress = progress < 0.5 
+                    ? 2 * progress * progress 
+                    : -1 + (4 - 2 * progress) * progress;
+                
+                camera.position.lerpVectors(startPosition, position, easeProgress);
+                controls.target.lerpVectors(startTarget, lookAt, easeProgress);
+                
+                if (progress < 1) {
+                    requestAnimationFrame(updateCamera);
+                } else {
+                    controls.enabled = true;
+                }
+            }
+            
+            updateCamera();
+        }
+        
+        // Show planet information panel
+        function showPlanetInfo(planetKey) {
+            const data = planetData[planetKey];
+            if (!data) return;
+            
+            document.getElementById('planetName').textContent = data.name[currentLanguage];
+            document.getElementById('planetDescription').textContent = data.description[currentLanguage];
+            document.getElementById('planetDiameter').textContent = data.diameter;
+            document.getElementById('planetDistance').textContent = data.distance;
+            
+            // Handle moons data which can be either a string or an object
+            const moonsData = data.moons;
+            document.getElementById('planetMoons').textContent = typeof moonsData === 'object' ? moonsData[currentLanguage] : moonsData;
+            
+            // Handle day length data which can be either a string or an object
+            const dayData = data.day;
+            document.getElementById('planetDay').textContent = typeof dayData === 'object' ? dayData[currentLanguage] : dayData;
+            
+            // Handle orbital period data which can be either a string or an object
+            const orbitData = data.orbit;
+            document.getElementById('planetOrbit').textContent = typeof orbitData === 'object' ? orbitData[currentLanguage] : orbitData;
+            
+            document.getElementById('planetTemp').textContent = data.temp;
+            document.getElementById('planetScience').textContent = data.science[currentLanguage];
+            document.getElementById('planetFact').textContent = data.fact[currentLanguage];
+            
+            document.getElementById('planetInfo').classList.add('active');
+            currentPlanet = planetKey;
+        }
+        
+        // Hide planet information panel
+        function hidePlanetInfo() {
+            document.getElementById('planetInfo').classList.remove('active');
+            currentPlanet = null;
+        }
+        
+        // Toggle planet rotation
+        function toggleRotation() {
+            isRotating = !isRotating;
+            const button = document.getElementById('toggleRotation');
+            if (isRotating) {
+                button.setAttribute('data-translate', 'pause_rotation');
+                button.textContent = translations[currentLanguage].pause_rotation;
+            } else {
+                button.setAttribute('data-translate', 'resume_rotation');
+                button.textContent = translations[currentLanguage].resume_rotation;
+            }
+        }
+        
+        // Speed up rotation
+        function speedUp() {
+            speedMultiplier = speedMultiplier === 1 ? 5 : 1;
+            const button = document.getElementById('speedUp');
+            if (speedMultiplier === 1) {
+                button.setAttribute('data-translate', 'speed_up');
+                button.textContent = translations[currentLanguage].speed_up;
+            } else {
+                button.setAttribute('data-translate', 'normal_speed');
+                button.textContent = translations[currentLanguage].normal_speed;
+            }
+        }
+        
+        // Toggle inspection mode
+        function toggleInspection() {
+            inspectionEnabled = !inspectionEnabled;
+            const button = document.getElementById('toggleInspection');
+            if (inspectionEnabled) {
+                button.setAttribute('data-translate', 'disable_inspection');
+                button.textContent = translations[currentLanguage].disable_inspection;
+            } else {
+                button.setAttribute('data-translate', 'toggle_inspection');
+                button.textContent = translations[currentLanguage].toggle_inspection;
+                hideInspectionPanel();
+            }
+        }
+        
+        // Show inspection panel with object details
+        function showInspectionPanel(object) {
+            if (!inspectionEnabled) return;
+            
+            const panel = document.getElementById('inspectionPanel');
+            const type = document.getElementById('inspectedType');
+            const name = document.getElementById('inspectedName');
+            const position = document.getElementById('inspectedPosition');
+            const rotation = document.getElementById('inspectedRotation');
+            const scale = document.getElementById('inspectedScale');
+            const distance = document.getElementById('inspectedDistance');
+            const material = document.getElementById('inspectedMaterial');
+            const userData = document.getElementById('inspectedUserData');
+            
+            // Set object type
+            if (object.userData && object.userData.name) {
+                type.textContent = "Planet";
+                name.textContent = planetData[object.userData.name].name[currentLanguage];
+            } else if (object.geometry && object.geometry.type === "RingGeometry") {
+                type.textContent = "Orbit Ring";
+                name.textContent = "Orbit Path";
+            } else if (object.geometry && object.geometry.type === "Points") {
+                type.textContent = "Star";
+                name.textContent = "Background Star";
+            } else {
+                type.textContent = "Unknown Object";
+                name.textContent = "Unnamed";
+            }
+            
+            // Set position
+            position.textContent = `X: ${object.position.x.toFixed(2)}, Y: ${object.position.y.toFixed(2)}, Z: ${object.position.z.toFixed(2)}`;
+            
+            // Set rotation
+            rotation.textContent = `X: ${(object.rotation.x * 180 / Math.PI).toFixed(2)}°, Y: ${(object.rotation.y * 180 / Math.PI).toFixed(2)}°, Z: ${(object.rotation.z * 180 / Math.PI).toFixed(2)}°`;
+            
+            // Set scale
+            scale.textContent = `X: ${object.scale.x.toFixed(2)}, Y: ${object.scale.y.toFixed(2)}, Z: ${object.scale.z.toFixed(2)}`;
+            
+            // Set distance from camera
+            const dist = camera.position.distanceTo(object.position);
+            distance.textContent = `${dist.toFixed(2)} units`;
+            
+            // Set material info
+            if (object.material) {
+                material.textContent = object.material.type.replace("Material", "");
+            } else {
+                material.textContent = "No Material";
+            }
+            
+            // Set user data
+            if (object.userData && Object.keys(object.userData).length > 0) {
+                userData.textContent = JSON.stringify(object.userData, null, 2);
+            } else {
+                userData.textContent = "No User Data";
+            }
+            
+            // Show panel
+            panel.classList.add('active');
+        }
+        
+        // Hide inspection panel
+        function hideInspectionPanel() {
+            document.getElementById('inspectionPanel').classList.remove('active');
+        }
+        
+        // Handle window resize
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // Handle planet click
+        function onPlanetClick(event) {
+            // Calculate mouse position in normalized device coordinates
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            
+            // Update the raycaster
+            raycaster.setFromCamera(mouse, camera);
+            
+            // Calculate objects intersecting the picking ray
+            const intersects = raycaster.intersectObjects(scene.children);
+            
+            for (let i = 0; i < intersects.length; i++) {
+                const object = intersects[i].object;
+                
+                // Check if we clicked on a planet
+                if (object.userData && object.userData.name) {
+                    const planetKey = object.userData.name;
+                    focusOnPlanet(planetKey);
+                    return;
+                }
+            }
+            
+            // If we clicked on empty space, hide the info panel
+            if (currentPlanet) {
+                hidePlanetInfo();
+            }
+        }
+        
+        // Handle right-click for inspection
+        function onRightClick(event) {
+            event.preventDefault();
+            
+            if (!inspectionEnabled) return;
+            
+            // Calculate mouse position in normalized device coordinates
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            
+            // Update the raycaster
+            raycaster.setFromCamera(mouse, camera);
+            
+            // Calculate objects intersecting the picking ray
+            const intersects = raycaster.intersectObjects(scene.children);
+            
+            if (intersects.length > 0) {
+                const object = intersects[0].object;
+                showInspectionPanel(object);
+            } else {
+                hideInspectionPanel();
+            }
+        }
+        
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            if (isRotating) {
+                // Rotate planets around their own axes with individual speeds
+                for (const planetKey in planets) {
+                    const planet = planets[planetKey];
+                    const rotationSpeed = planet.userData.rotationSpeed || 0.005;
+                    
+                    // Rotate planet around its own axis
+                    planet.rotation.y += rotationSpeed * speedMultiplier;
+                    
+                    // Orbital motion around the sun (except for the sun itself)
+                    if (planetKey !== 'sun') {
+                        const time = Date.now() * 0.0001;
+                        const orbitRadius = planet.userData.position.x;
+                        // Use Kepler's third law for more realistic orbital speeds
+                        const orbitalSpeed = 0.0005 / Math.sqrt(orbitRadius);
+                        const angle = time * orbitalSpeed;
+                        planet.position.x = Math.cos(angle) * orbitRadius;
+                        planet.position.z = Math.sin(angle) * orbitRadius;
+                    }
+                }
+            }
+            
+            // Update controls
+            controls.update();
+            
+            // Render scene
+            renderer.render(scene, camera);
+        }
+        
+        // Close info panel when close button is clicked
+        document.getElementById('closeInfo').addEventListener('click', hidePlanetInfo);
+    
+// --- Enhanced Click-to-Inspect & Texture Wrapping System ---
+if (typeof initSolarSystem === 'function') {
+    const originalInit = initSolarSystem;
+    initSolarSystem = function(...args) {
+        originalInit(...args);
+        // Wait a short time for objects to load
+        setTimeout(() => {
+            // Texture wrapping fix
+            if (typeof scene !== 'undefined') {
+                scene.traverse(obj => {
+                    if (obj.isMesh && obj.material && obj.material.map) {
+                        obj.material.map.wrapS = THREE.RepeatWrapping;
+                        obj.material.map.wrapT = THREE.RepeatWrapping;
+                        obj.material.map.repeat.set(1, 1);
+                        obj.material.needsUpdate = true;
+                    }
+                });
+            }
+
+            // Create raycaster for inspection clicks
+            const raycaster = new THREE.Raycaster();
+            const mouse = new THREE.Vector2();
+            window.addEventListener('click', onPlanetClick, false);
+
+            function onPlanetClick(event) {
+                // convert mouse position
+                mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = - (event.clientY / window.innerHeight) * 2 + 1;
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects(scene.children, true);
+                if (intersects.length > 0) {
+                    const clicked = intersects[0].object;
+                    const planetKey = clicked.userData.planetKey || Object.keys(planetData).find(k => clicked.name && clicked.name.toLowerCase().includes(k));
+                    if (planetKey && planetData[planetKey]) {
+                        showInspectionPanel(planetData[planetKey]);
+                    }
+                }
+            }
+
+            function showInspectionPanel(data) {
+                const panel = document.getElementById('inspectionPanel');
+                if (!panel) return;
+                panel.classList.add('active');
+
+                // Translate scientific data
+                const lang = currentLanguage || 'en';
+                const d = data;
+                const get = (obj) => (typeof obj === 'object' ? obj[lang] || obj['en'] : obj);
+
+                let html = `
+                    <button id="closeInspection"><i class="fas fa-times"></i></button>
+                    <h3><i class="fas fa-search"></i> ${get(d.name)}</h3>
+                    <div class="inspection-item"><span class="inspection-label">Diameter:</span> ${get(d.diameter)}</div>
+                    <div class="inspection-item"><span class="inspection-label">Distance from Sun:</span> ${get(d.distance)}</div>
+                    <div class="inspection-item"><span class="inspection-label">Moons:</span> ${get(d.moons)}</div>
+                    <div class="inspection-item"><span class="inspection-label">Day Length:</span> ${get(d.day)}</div>
+                    <div class="inspection-item"><span class="inspection-label">Orbital Period:</span> ${get(d.orbit)}</div>
+                    <div class="inspection-item"><span class="inspection-label">Surface Temp:</span> ${get(d.temp)}</div>
+                    <div class="inspection-item"><span class="inspection-label">Scientific Details:</span> ${get(d.science)}</div>
+                    <div class="inspection-item"><span class="inspection-label">Fun Fact:</span> ${get(d.fact)}</div>
+                `;
+                panel.innerHTML = html;
+                const closeBtn = document.getElementById('closeInspection');
+                if (closeBtn) closeBtn.onclick = () => panel.classList.remove('active');
+            }
+        }, 1500);
+    };
+}
+</script>
+</body>
+</html>
